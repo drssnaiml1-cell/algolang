@@ -47,6 +47,16 @@ KEYWORDS = {
                 "limited- and high-risk programs.",
     "explain": "**explain** — in a policy: `explain` (reasons) or `explain with evidence` (reasons plus quotes that must "
                "appear in the agent's inputs or tool results; otherwise the result goes to a person).",
+    "image": "**image** (v1.5 AlgoVision™) — a parameter or flow input holding a PNG, JPEG, GIF or WebP picture "
+             "(a file path, a data: URI or bytes). Agents read images; they cannot return one (E137). The audit log "
+             "keeps each image's SHA-256 and content fingerprint, never its pixels.",
+    "strip": "**strip metadata** (v1.5) — remove EXIF (owner, camera, GPS location), XMP, IPTC, comments and text "
+             "chunks from every image before it leaves the machine. Required for image agents in high-risk programs.",
+    "regions": "**explain with regions** (v1.5) — reasons plus boxes `[x, y, width, height]` inside the agent's image "
+               "inputs for every visual claim; a missing, impossible or whole-image box sends the result to a person. "
+               "In evals, `expect regions`.",
+    "images": "**budget images N** (v1.5) — at most N images per agent call (1–20); image tokens (about "
+              "width × height / 750) also count against `budget tokens`.",
     "redact": "**redact pii** — mask names, phone numbers, emails, Aadhaar, PAN, account and card numbers before any model "
               "call. Trusted tools still receive the real values.",
     "retain": "**retain** — `retain audit 180 days` / `retain traces 30 days`: older records are removed after each run; "

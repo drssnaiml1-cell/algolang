@@ -88,6 +88,23 @@ jobs:
           python algoc.py onto drift examples/v13/retail.onto.algo
           python examples/v14/drift_demo.py && exit 1 || test $? -eq 1
 
+  vision:
+    name: AlgoVision™ · trustworthy vision-language models
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -e ".[dev]"
+      - name: Image inputs, metadata stripping, region grounding, budgets, robustness, red team
+        run: python -m pytest tests/test_v15.py -v
+      - name: AlgoVision™ example (evals and red team)
+        run: |
+          python examples/v15/make_photos.py /tmp/photos && cmp /tmp/photos/claim_photo.png examples/v15/claim_photo.png
+          python algoc.py eval examples/v15/vehicle_damage.algo
+          python algoc.py redteam examples/v15/vehicle_damage.algo --arg "claim=Rear door dented"
+
   pulse:
     name: Real-time streams · AlgoPulse server
     needs: lint

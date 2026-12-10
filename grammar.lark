@@ -65,7 +65,7 @@ ontology_decl: "ontology" NAME ["from" STRING] "{" onto_item* "}"
             | "measure" STRING                             -> measure
             | "certified" STRING ["on" STRING]             -> certified
 
-// text | score | list | json | bool | a declared type — or uncertain<score>: sampled, carries its confidence
+// text | score | list | json | bool | number | image (v1.5, parameters only) | a declared type — or uncertain<score>: sampled, carries its confidence
 ?type: NAME
      | "uncertain" "<" NAME ">"          -> uncertain_type
 
@@ -90,6 +90,9 @@ ontology_decl: "ontology" NAME ["from" STRING] "{" onto_item* "}"
             | "timeout" NUMBER                               -> timeout
             | "cache"                                        -> cache
             | "explain" "with" "evidence"                    -> explain_evidence   // v0.4: reasons + cited evidence
+            | "explain" "with" "regions"                     -> explain_regions    // v1.5: reasons + boxes in the image inputs
+            | "strip" "metadata"                             -> strip_metadata     // v1.5: EXIF, GPS, XMP, comments removed from images
+            | "budget" "images" NUMBER                       -> budget_images      // v1.5: at most N images per call
             | "explain"                                      -> explain            // v0.4: reasons
             | "redact" "pii"                                 -> redact_pii         // v0.4: mask personal data before any model call
             | "retain" NAME NUMBER "days"                    -> retain             // v0.4: retain audit|traces N days
@@ -161,6 +164,7 @@ eval_case: "case" STRING "(" [args] ")" "{" expectation* "}"
             | "expect" "fair" "across" NAME "[" STRING ("," STRING)* "]"            -> exp_fair      // v0.4: counterfactual fairness
             | "expect" "robust" ["(" NAME ("," NAME)* ")"] "consistency" COMPARE NUMBER -> exp_robust // v0.4: perturbation robustness
             | "expect" "explained"                         -> exp_explained                         // v0.4: every explanation grounded
+            | "expect" "regions"                           -> exp_regions                           // v1.5: every image answer points at valid regions
 // Real-time events (v0.3.1; AlgoPulse™ since v0.3.4): bind a flow to a topic on an AlgoPulse bus. Every event runs the flow once.
 // stream order_flow on main {
 //     from pulse "market" topic "orders.intent" group "risk-gate"

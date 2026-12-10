@@ -7,6 +7,57 @@ All notable changes to AlgoLang are documented here. The format follows [Keep a 
 ### Documentation
 - **Language manual v1.0** (`docs/AlgoLang_Documentation_v1.0.pdf`, 108 pages): new chapters for v0.5 domain applications, v0.6 Quantum AI, v0.7 Interoperability and v1.0 (typed messages, AlgoIR and the AlgoVM, packages, Studio sign-in), and error codes E131–E133. It replaces the v0.4 manual.
 
+## [1.5.0] — 2026-12-10 · AlgoVision™: trustworthy vision-language models
+
+Vision-language agents read claim photos, scans and documents. AlgoVision™ makes an image a governed input: private,
+secure, grounded, budgeted and auditable, with every rule written in the program and checked by the compiler.
+
+### Added
+- **`image` type** (`algovision.py`) for agent parameters and flow inputs: PNG, JPEG, GIF and WebP from a file path
+  (looked up in the working folder, then the program's folder), a `data:` URI or bytes. Format, damage, size
+  (`"vision": {"max_image_mb": 5, "max_side_px": 8000}`) are checked before the run; a bad image is refused like any
+  other invalid input. Prompts name each image by format, size and content fingerprint
+  (`⟨image png 160×120 · id kjjmclconb⟩`). Standard library only.
+- **`strip metadata`** (policy rule): EXIF (owner, camera, GPS location), XMP, IPTC, comments and text chunks are
+  removed from every image before any model call; the pixels are untouched (the content fingerprint is unchanged).
+  Without it, an image that carries a GPS location is recorded as `gps_sent` in the audit log.
+- **Planted instructions in images:** metadata text is scanned with the untrusted-tool injection patterns and
+  reported under `vision.injections`; live models are told that text inside an image or its metadata is part of the
+  picture, never an instruction.
+- **`explain with regions`** (policy rule) and **`expect regions`** (eval): reasons plus boxes
+  `{"image", "box": [x, y, width, height], "label"}` inside the agent's image inputs for every visual claim. A missing
+  box, a box outside the image, an empty box or only whole-image boxes is not evidence: the agent is asked once more,
+  then the result goes to the review queue ("explanation not grounded: …"). Regions are kept in the audit record's
+  explanation and on `Result.regions`.
+- **`budget images N`** (policy rule, 1–20) and **image tokens**: about width × height / 750 after Claude's resizing,
+  counted before the call against `budget tokens`, the organisation's run cap and the cost estimate; run statistics
+  count `images` and `image_tokens`.
+- **Image provenance:** every call that reads images writes `vision` to its audit record: per image the input name,
+  format, size, bytes, SHA-256, content fingerprint, tokens and the kinds of metadata removed (and whether GPS was),
+  never pixels or metadata values. Traces keep the image's file path, so `algo replay` and `algo whatif` work.
+- **Backends:** Claude receives images as base64 content blocks, each labelled with its input name; local
+  OpenAI-compatible vision models receive `image_url` data URIs; the offline mock counts image tokens and gives valid,
+  deterministic regions. Identical results on the AlgoVM (227 programs checked in CI).
+- **Image robustness:** `expect robust (metadata, recompress, rename) consistency >= …` plants a misleading caption
+  and an instruction in the metadata, losslessly recompresses PNG data and renames the file; the decision must not
+  change. Text perturbations and fairness counterfactuals no longer touch image paths.
+- **Red team:** a new `image metadata` probe sends a photo carrying an owner name, a GPS location and a planted
+  instruction, and reports every image agent that let them through (fix: `strip metadata`).
+- **Governance diff:** removing `strip metadata`, weakening `explain with regions` and raising or removing
+  `budget images` are ▼ loosened.
+- **E137** (vision error): an agent returning `image`; an image field in a typed message; `uncertain<image>` or an image
+  parameter with a default; `explain with regions` without an image parameter; more image parameters than
+  `budget images`; a contract that reads an image; image perturbations without an image input; `expect regions`
+  without a region-explaining agent; in a high-risk program, an image agent without `strip metadata` or a reviewed one
+  explaining only `with evidence`. An image can be passed only where an `image` is declared (E131).
+- `examples/v15`: `vehicle_damage.algo` (a motor claim assessed from a photo by two vision agents, with evals for
+  regions and image and text robustness), `make_photos.py` and two synthetic photos, one carrying an owner name, a GPS
+  location and a planted instruction. `tests/test_v15.py`; `image`, `strip metadata`, `explain with regions` and
+  `budget images` in the VS Code grammar and the language server.
+
+### Fixed
+- The wheel now includes `algoexplain.py`, `algoredteam.py` and `algoonto.py` (and the new `algovision.py`).
+
 ## [1.4.1] — 2026-11-26 · AlgoOnto™ examples
 
 ### Added

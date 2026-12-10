@@ -1,6 +1,6 @@
 # AlgoLang roadmap
 
-**Current release: v1.4.1 — AlgoOnto™** · every release planned since v0.1 has shipped · **Next: [after 1.4](#after-14)**
+**Current release: v1.5.0 — AlgoVision™, trustworthy vision-language models** · every release planned since v0.1 has shipped · **Next: [after 1.5](#after-15)**
 
 AlgoProfessor AI R&D Solutions, Hyderabad. Designed by Dr. S. Satyanarayana. [www.algoprofessor.com](https://www.algoprofessor.com)
 
@@ -283,10 +283,32 @@ As in the rest of AlgoLang, the guarantees come from the language and runtime, n
 
 ---
 
-## After 1.4
+## 8c. v1.5 AlgoVision™: trustworthy vision-language models (released in 1.5.0)
+
+**Objective: make an image a governed input, so a vision-language agent is as private, secure, grounded, budgeted
+and auditable as a text agent.** The compiler error is **E137**.
+
+| No. | Question | Delivered |
+|---|---|---|
+| 1 | *What exactly did the model see?* | **`image` type** for parameters and flow inputs (PNG, JPEG, GIF, WebP; path, `data:` URI or bytes; size and damage checked); the audit log keeps each image's SHA-256, content fingerprint, size and tokens, never the pixels; traces keep the path for replay |
+| 2 | *Did personal data leave in the picture's metadata?* | **`strip metadata`**: EXIF (owner, camera, GPS), XMP, IPTC, comments and text chunks removed before any model call; GPS sent without it is flagged in the audit log and by `algo redteam` |
+| 3 | *Can an image steer the agent?* | Metadata scanned for planted instructions; live models told that text in an image is never an instruction |
+| 4 | *Where in the picture is the evidence?* | **`explain with regions`**: boxes inside the image for every visual claim, checked against its size; missing, impossible or whole-image boxes → asked again → a person decides; `expect regions` in evals |
+| 5 | *What will it cost?* | **`budget images N`**, and image tokens counted before the call against `budget tokens` |
+| 6 | *Does the decision depend on things that are not in the picture?* | `expect robust (metadata, recompress, rename)`: planted metadata, lossless PNG recompression and renaming must not change the decision |
+| 7 | *Did a change weaken an image safeguard?* | `algo diff` marks removed stripping, weaker region explanations and larger image budgets as ▼ loosened |
+
+High-risk programs: every image agent must `strip metadata`, and reviewed image decisions must `explain with regions`.
+Runnable example: [`examples/v15`](examples/v15); tests: `tests/test_v15.py`.
+
+---
+
+## After 1.5
 
 Ideas for the next releases, to be planned one at a time as before:
 
+- **AlgoVision™ next:** visual counterfactual fairness (the same scene with a different person), on-device face and
+  licence-plate masking, and document images (OCR text fenced as untrusted).
 - **AlgoVM everywhere:** a JavaScript AlgoVM for the browser and edge devices, reading the same AlgoIR.
 - **Organisation registries:** publisher certificates issued by an organisation key, revocation lists, and mirrors.
 - **Federated review:** review queues shared across teams and sites, with SSO identities and delegated approvals.
@@ -304,6 +326,7 @@ Ideas for the next releases, to be planned one at a time as before:
 | **v1.2** | Collective and adversarial assurance (released) | Consensus blocks (`consensus K of { … }`); red-team testing (`algo redteam`); decision notices (`algo explain`) |
 | **v1.3** | Ontology as code (released) | `ontology` declarations with certified terms, measures and joins; `grounded in` agents; `algo ontology` discover · certify · check · ask · validate; ontology tools over MCP |
 | **v1.4** | AlgoOnto™ (released: 1.4.0, examples in 1.4.1) | SQLite, DuckDB and PostgreSQL sources (read-only); `algo onto snapshot` / `drift`; OWL/RDF and JSON-LD export; graph view in the CLI and Studio; runnable examples in [`examples/v14`](examples/v14) |
+| **v1.5** | AlgoVision™: trustworthy vision-language models (released) | `image` inputs; `strip metadata`; `explain with regions` and `expect regions`; `budget images` and image tokens; image provenance in the audit log; image robustness, red-team probe and governance diff; E137; [`examples/v15`](examples/v15) |
 
 ---
 

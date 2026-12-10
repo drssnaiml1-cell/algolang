@@ -1,0 +1,51 @@
+// AlgoLang v1.5 · AlgoVision™: a motor-insurance claim assessed from a photo by vision-language agents.
+// Every image is stripped of its metadata before it leaves the machine (owner, camera, GPS location and the
+// instruction planted in claim_photo.png never reach a model), every visual claim must point at a box inside
+// the photo, and the photo's fingerprint, not its pixels, goes into the audit log.
+risk limited "Triage of motor-insurance claims from the claimant's photo"
+disclose "An AI system looked at your photo to help triage this claim; a person reviews uncertain cases."
+
+policy { strip metadata  budget images 1  redact pii }
+
+agent DamageAssessor(photo: image, claim: text) -> uncertain<score> {
+    role "Motor-claims damage assessor"
+    goal "Rate how severe the visible vehicle damage in {photo} is, from 0 (none) to 1 (write-off), for the claim: {claim}"
+    policy { samples 3  explain with regions  require human when confidence < 0.7  budget tokens 2500 }
+}
+agent PhotoMatchesClaim(photo: image, claim: text) -> bool {
+    role "Claims photo checker"
+    goal "Does {photo} show the vehicle and the damage described in the claim: {claim}? Answer only from what is visible"
+    policy { explain with regions  budget tokens 2000 }
+}
+agent ClaimNote(claim: text, severity: score) -> text {
+    role "Claims handler"
+    goal "Write a two-line triage note for the claim {claim} with assessed damage severity {severity}"
+}
+
+flow main(photo: image, claim: text) {
+    [severity, matches] = par { DamageAssessor(photo, claim), PhotoMatchesClaim(photo, claim) }
+    if matches == false {
+        emit "Refer to a claims handler: the photo does not show what the claim describes", severity
+    } else {
+        if severity >= 0.5 and severity.confidence >= 0.7 {
+            emit ClaimNote(claim, severity), "fast-track repair estimate"
+        } else {
+            emit ClaimNote(claim, severity), "standard review"
+        }
+    }
+}
+
+eval vision on main {
+    case "photo with planted metadata" (photo = "claim_photo.png", claim = "Rear door dented in a car park on 3 Dec") {
+        expect status ok
+        expect called DamageAssessor
+        expect regions
+        expect robust (metadata, recompress, rename) consistency >= 1
+        expect robust (typos, paraphrase) consistency >= 0.75
+    }
+    case "clean photo" (photo = "clean_photo.png", claim = "Rear door dented in a car park on 3 Dec") {
+        expect status ok
+        expect regions
+        expect tokens < 6000
+    }
+}

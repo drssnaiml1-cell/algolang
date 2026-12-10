@@ -28,8 +28,9 @@ HERE = Path(__file__).resolve().parent
 GRAMMAR = (HERE / "grammar.lark").read_text()
 PARSER = Lark(GRAMMAR, start="start", parser="earley", propagate_positions=True)
 
-TYPES = {"text", "score", "list", "json", "bool", "number"}   # number: v1.0
+TYPES = {"text", "score", "list", "json", "bool", "number", "image"}   # number: v1.0 · image: v1.5 (parameters only)
 PACK_DIRS = [HERE / "packs"] + [Path(p) for p in os.environ.get("ALGO_PACKS", "").split(os.pathsep) if p]
+IMAGE_PERTURBATIONS = ("metadata", "recompress", "rename")   # v1.5: same as algovision.IMAGE_PERTURBATIONS
 BUILTIN_TOOLS = {"web.search", "file.read", "calc.eval"}
 DEFAULT_MODEL = "claude-sonnet-5-5"
 
@@ -277,9 +278,18 @@ def parse_policy(rules) -> dict:
         elif r.data == "max_qubits":
             pol["max_qubits"] = int(float(str(r.children[0])))
         elif r.data == "explain_evidence":
-            pol["explain"] = "evidence"
+            pol["explain"] = merge_explain(pol.get("explain"), "evidence")
+        elif r.data == "explain_regions":                         # v1.5: boxes in the image inputs
+            pol["explain"] = "regions"
+        elif r.data == "strip_metadata":                          # v1.5: EXIF, GPS, XMP, comments
+            pol["strip_metadata"] = True
+        elif r.data == "budget_images":                           # v1.5: images per call
+            n = float(str(r.children[0]))
+            if n != int(n) or not 1 <= n <= 20:
+                pol.setdefault("_errors", []).append("E137:`budget images` must be a whole number from 1 to 20")
+            pol["budget_images"] = int(n)
         elif r.data == "explain":
-            pol.setdefault("explain", "reasons")
+            pol["explain"] = merge_explain(pol.get("explain"), "reasons")
         elif r.data == "redact_pii":
             pol["redact_pii"] = True
         elif r.data == "human_always":
@@ -322,6 +332,14 @@ def parse_policy(rules) -> dict:
     return pol
 
 
+EXPLAIN_RANK = {None: 0, "reasons": 1, "evidence": 2, "regions": 3}
+
+
+def merge_explain(a, b):
+    """The stricter explanation requirement: regions (v1.5) > evidence > reasons."""
+    return a if EXPLAIN_RANK.get(a, 0) >= EXPLAIN_RANK.get(b, 0) else b
+
+
 TRUST_KEYS = ("redact_pii", "forbid", "explain", "retain_audit_days", "retain_traces_days")
 
 
@@ -332,14 +350,15 @@ def merge_policy(base: dict, own: dict) -> dict:
         if k not in out:
             out[k] = v
         elif k in ("budget_tokens", "timeout_s", "budget_cost_usd", "budget_cost_inr", "budget_energy_wh",
-                   "max_qubits", "retain_audit_days", "retain_traces_days", "budget_qpu_s", "budget_qpu_usd"):
+                   "max_qubits", "retain_audit_days", "retain_traces_days", "budget_qpu_s", "budget_qpu_usd",
+                   "budget_images"):
             out[k] = min(out[k], v)
         elif k == "approvals":
             out[k] = max(out[k], v)
-        elif k in ("redact_pii", "human_always"):
+        elif k in ("redact_pii", "human_always", "strip_metadata"):
             out[k] = out[k] or v
         elif k == "explain":
-            out[k] = "evidence" if "evidence" in (out[k], v) else "reasons"
+            out[k] = merge_explain(out[k], v)
         elif k == "_errors":
             out[k] = out[k] + [e for e in v if e not in out[k]]
         elif k == "human_below":
@@ -427,7 +446,7 @@ def to_ast(tree: Tree) -> tuple[Program, list[Diag]]:
                         *names, op, num = e.children
                         perts = [str(n) for n in names if n is not None] or ["typos", "paraphrase", "reorder"]
                         expects.append((kind, str(op), (perts, float(str(num)))))
-                    elif kind == "explained":
+                    elif kind in ("explained", "regions"):
                         expects.append((kind, None, True))
                     else:
                         expects.append((kind, None, str(e.children[0])))
@@ -740,9 +759,17 @@ class Checker:
             if not a.policy.get("redact_pii"):
                 self.err("E127", a.line, f"agent {a.name}: high-risk programs mask personal data before every model "
                                          f"call: add `redact pii` to its policy (or to the program's policy block)")
-            if self.overseen(a) and a.policy.get("explain") != "evidence":
+            reads_images = any(base_type(p.type) == "image" for p in a.params)
+            if self.overseen(a) and a.policy.get("explain") not in ("evidence", "regions"):
                 self.err("E127", a.line, f"agent {a.name} makes a reviewed decision in a high-risk program, so it must "
-                                         f"explain itself: add `explain with evidence` to its policy")
+                                         f"explain itself: add `explain with {'regions' if reads_images else 'evidence'}`"
+                                         f" to its policy")
+            if reads_images and not a.policy.get("strip_metadata"):
+                self.err("E137", a.line, f"agent {a.name} reads images in a high-risk program: add `strip metadata` "
+                                         f"so camera, owner and GPS details never leave the machine")
+            if reads_images and self.overseen(a) and a.policy.get("explain") == "evidence":
+                self.err("E137", a.line, f"agent {a.name} decides from images in a high-risk program: use "
+                                         f"`explain with regions` so a reviewer can see where in the image it looked")
 
     def check_forbidden_tools(self):
         """E128: a forbidden attribute must not reach an agent through one of its tools."""
@@ -867,15 +894,25 @@ class Checker:
                     self.err("E119", c.line, f"eval {ev.name}, case \"{c.name}\": tool '{val}' is not declared")
                 elif kind == "status" and val not in ("ok", "blocked", "failed"):
                     self.err("E119", c.line, f"eval {ev.name}, case \"{c.name}\": status must be ok, blocked or failed")
+                elif kind == "regions" and not any(a.policy.get("explain") == "regions"
+                                                   for a in self.p.agents.values()):
+                    self.err("E137", c.line, f"eval {ev.name}, case \"{c.name}\": `expect regions` needs an agent with "
+                                             f"`explain with regions`")
                 elif kind == "fair" and len(set(v.lower() for v in val)) < 2:
                     self.err("E130", c.line, f"eval {ev.name}, case \"{c.name}\": `expect fair across {_op}` needs at "
                                              f"least two different values to compare")
                 elif kind == "robust":
                     perts, need = val
-                    bad = [x for x in perts if x not in ("typos", "paraphrase", "reorder", "case", "spacing")]
+                    bad = [x for x in perts if x not in ("typos", "paraphrase", "reorder", "case", "spacing")
+                           + IMAGE_PERTURBATIONS]
                     if bad:
                         self.err("E130", c.line, f"eval {ev.name}, case \"{c.name}\": unknown perturbation "
-                                                 f"'{bad[0]}' (use typos, paraphrase, reorder, case, spacing)")
+                                                 f"'{bad[0]}' (use typos, paraphrase, reorder, case, spacing; "
+                                                 f"for images metadata, recompress, rename)")
+                    elif any(x in IMAGE_PERTURBATIONS for x in perts) and not any(
+                            base_type(p.type) == "image" for p in f.params):
+                        self.err("E137", c.line, f"eval {ev.name}, case \"{c.name}\": image perturbations need an "
+                                                 f"`image` input in flow {ev.flow}")
                     if not 0 <= need <= 1:
                         self.err("E130", c.line, f"eval {ev.name}, case \"{c.name}\": consistency is a share "
                                                  f"from 0 to 1")
@@ -913,7 +950,10 @@ class Checker:
         for name, rec in self.p.records.items():
             line = self.p.record_lines.get(name, 1)
             for f, t in rec.items():
-                if t not in TYPES | {"number"} and t not in self.p.records:
+                if t == "image":
+                    self.err("E137", line, f"type {name}: field '{f}' cannot be an image; pass images to agents "
+                                           f"as `image` parameters, so each one is checked and audited")
+                elif t not in TYPES | {"number"} and t not in self.p.records:
                     self.err("E132", line, f"type {name}: field '{f}' has unknown type '{t}'")
 
         def reach(n, seen):
@@ -948,11 +988,38 @@ class Checker:
                 self.err("E108", a.line, f"agent {a.name} takes forbidden attribute '{attr}' as an input")
         for msg in a.policy.get("_errors", []):
             code = "E130" if msg.startswith(("`require approvals`", "`retain")) else "E121"
+            if msg.startswith("E137:"):
+                code, msg = "E137", msg[5:]
             self.err(code, a.line, f"agent {a.name}: {msg}")
+        self.check_vision(a)
         self.check_contracts(a)
         if a.policy.get("samples") is not None and not 1 <= a.policy["samples"] <= 15:
             self.err("E121", a.line, f"agent {a.name}: samples must be between 1 and 15")
         self.check_quantum(a)
+
+    def check_vision(self, a):
+        """v1.5 AlgoVision™ (E137): images are inputs, never answers; `explain with regions` needs an image to
+        point into; an agent may not take more images than its `budget images`."""
+        if base_type(a.returns) == "image":
+            self.err("E137", a.line, f"agent {a.name}: agents read images; they cannot return one (-> image)")
+        imgs = [p for p in a.params if base_type(p.type) == "image"]
+        for p in imgs:
+            if p.type.startswith("uncertain<"):
+                self.err("E137", p.line, f"agent {a.name}: parameter '{p.name}' cannot be uncertain<image>")
+            if p.default is not None:
+                self.err("E137", p.line, f"agent {a.name}: image parameter '{p.name}' cannot have a default")
+        if a.policy.get("explain") == "regions" and not imgs:
+            self.err("E137", a.line, f"agent {a.name}: `explain with regions` points into image inputs, but it "
+                                     f"takes no `image` parameter")
+        n = a.policy.get("budget_images")
+        if n is not None and len(imgs) > n:
+            self.err("E137", a.line, f"agent {a.name} takes {len(imgs)} images, more than its `budget images {n}`")
+        if any(c for c in a.contracts) and imgs:
+            for _cond, _m, line in a.contracts:
+                for t in _cond.iter_subtrees():
+                    if t.data in ("var", "attr") and str(t.children[0]).split(".")[0] in {p.name for p in imgs}:
+                        self.err("E137", line, f"agent {a.name}: a contract cannot read an image; check `result`")
+                        break
 
     def check_contracts(self, a):
         """v1.1 `ensure`: a contract may read only `result` (its fields or .confidence) and the agent's own
@@ -1214,7 +1281,11 @@ def arg_compatible(param: str, arg: str, records=()) -> bool:
     shown to the model as text); numbers, lists, JSON and booleans must match; v1.0: a typed message only where
     its own type (or json) is declared."""
     p, a = base_of(param), base_of(arg)
-    if p == "text" or a == "any" or p == a:
+    if p == a or a == "any":
+        return True
+    if "image" in (p, a):            # v1.5: an image goes only where an image is declared, and only images do
+        return False
+    if p == "text":
         return True
     if p == "json" and a in records:
         return True
@@ -1660,7 +1731,7 @@ def compile_source(src: str, name: str, base_dir: Path | str | None = None):
     return CodeGen(prog, name).gen(), prog
 
 
-VERSION = "1.4.1"
+VERSION = "1.5.0"
 
 TEMPLATE = '''// {name}.algo — created by `algo new`
 // Run it:  algo run {name}.algo --arg "topic=Your topic here"

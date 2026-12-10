@@ -37,11 +37,12 @@ RISK_ORDER = {"minimal": 0, "limited": 1, "high": 2}
 UPPER = {"budget_tokens": "token budget", "budget_cost_usd": "cost budget (USD)", "budget_cost_inr": "cost budget (INR)",
          "budget_energy_wh": "energy budget (Wh)", "budget_qpu_s": "QPU budget (seconds)",
          "budget_qpu_usd": "QPU budget (USD)", "timeout_s": "timeout (s)", "max_qubits": "max qubits",
-         "retry": "retries"}
+         "retry": "retries", "budget_images": "images per call"}
 # checks where a larger number means more checking
 LOWER = {"human_below": "human review below confidence", "approvals": "required approvals",
          "samples": "samples for uncertain answers"}
-FLAGS = {"human_always": "every result reviewed by a person", "redact_pii": "PII redaction"}
+FLAGS = {"human_always": "every result reviewed by a person", "redact_pii": "PII redaction",
+         "strip_metadata": "image metadata stripping"}
 
 
 class DiffError(Exception):
@@ -117,7 +118,7 @@ def compare_policy(where, old: dict, new: dict, out):
         add(LOOSE, f"forbidden attribute '{attr}' allowed again", "forbid", None)
     for attr in sorted(fa - fb):
         add(TIGHT, f"attribute '{attr}' now forbidden", None, "forbid")
-    rank = {None: 0, "reasons": 1, "evidence": 2}
+    rank = {None: 0, "reasons": 1, "evidence": 2, "regions": 3}
     eb, ea = old.get("explain"), new.get("explain")
     if eb != ea:
         add(LOOSE if rank.get(ea, 0) < rank.get(eb, 0) else TIGHT, "explanations " + (

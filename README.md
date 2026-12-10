@@ -22,9 +22,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/drssnaiml1-cell/algolang/releases/latest"><img src="docs/images/header/card-release.svg" alt="Latest release: AlgoLang 1.4.1" width="300"></a>
+  <a href="https://github.com/drssnaiml1-cell/algolang/releases/latest"><img src="docs/images/header/card-release.svg" alt="Latest release: AlgoLang 1.5.0" width="300"></a>
   &nbsp;
-  <a href="#v10-native-runtime-and-ecosystem"><img src="docs/images/header/card-verified.svg" alt="Verified in CI: 226 programs give identical results on the AlgoVM" width="300"></a>
+  <a href="#v10-native-runtime-and-ecosystem"><img src="docs/images/header/card-verified.svg" alt="Verified in CI: 227 programs give identical results on the AlgoVM" width="300"></a>
 </p>
 
 <table>
@@ -53,7 +53,7 @@
   <a href="https://www.algoprofessor.com"><img src="docs/images/algolang-hero.svg" alt="AlgoLang: an order event from AlgoPulse flows through parallel Quote and Limits agents, a deterministic BREACH guard, and an uncertain RiskGate agent with a human gate; every call is written to a hash-chained audit log" width="100%"></a>
 </p>
 
-**Current version: 1.4.1** (AlgoOnto™: ontology as code on SQLite, DuckDB and PostgreSQL, with drift, OWL/JSON-LD export and a graph view; with v1.2 consensus, red team and decision notices; v1.1 agent contracts, what-if audits and governance diff; v1.0 typed messages, AlgoIR and the AlgoVM, signed packages and Studio single sign-on; v0.7 Interoperability, v0.6 Quantum AI, v0.5 domain applications and v0.4 Trustworthy AI) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md) · [50 Sample Programs (PDF)](docs/AlgoLang_50_Sample_Programs.pdf) · [Language manual (PDF)](docs/AlgoLang_Documentation_v1.4.pdf) · Presentation: [PDF](docs/presentation/AlgoLang_Presentation.pdf) · [PowerPoint](docs/presentation/AlgoLang_Presentation.pptx) · [LaTeX source](docs/presentation/AlgoLang_Presentation.tex)
+**Current version: 1.5.0** (AlgoVision™: trustworthy vision-language models, with `image` inputs, metadata stripping, region-grounded explanations, image budgets and image provenance; v1.4 AlgoOnto™: ontology as code on SQLite, DuckDB and PostgreSQL, with drift, OWL/JSON-LD export and a graph view; with v1.2 consensus, red team and decision notices; v1.1 agent contracts, what-if audits and governance diff; v1.0 typed messages, AlgoIR and the AlgoVM, signed packages and Studio single sign-on; v0.7 Interoperability, v0.6 Quantum AI, v0.5 domain applications and v0.4 Trustworthy AI) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md) · [50 Sample Programs (PDF)](docs/AlgoLang_50_Sample_Programs.pdf) · [Language manual (PDF)](docs/AlgoLang_Documentation_v1.4.pdf) · Presentation: [PDF](docs/presentation/AlgoLang_Presentation.pdf) · [PowerPoint](docs/presentation/AlgoLang_Presentation.pptx) · [LaTeX source](docs/presentation/AlgoLang_Presentation.tex)
 
 AlgoLang has **no functions**. Every unit of work is an `agent` with a role, a goal, explicit tools, a model and a policy. A `flow` is the only other construct, and it can do just four things:
 
@@ -72,7 +72,7 @@ flowchart TB
     end
     subgraph COMPILER["② Compiler · algoc.py — unsafe programs never run"]
         direction LR
-        SRC[".algo source"] --> PARSE["Lark grammar"] --> AST["AST"] --> CHK{{"Checker · E100–E136"}} --> GEN["Python code"]
+        SRC[".algo source"] --> PARSE["Lark grammar"] --> AST["AST"] --> CHK{{"Checker · E100–E137"}} --> GEN["Python code"]
     end
     subgraph RUNTIME["③ Runtime · algoruntime.py — every call governed"]
         direction LR
@@ -177,7 +177,7 @@ All contributions are released under the [Apache License 2.0](LICENSE) and follo
 
 1. [Objective](#1-objective)
 2. [Design principles](#2-design-principles)
-3. [What's new in v1.4: AlgoOnto™](#3-whats-new-in-v14-algoonto)
+3. [What's new in v1.5: AlgoVision™, trustworthy vision-language models](#3-whats-new-in-v15-algovision-trustworthy-vision-language-models)
 4. [Get started](#4-get-started)
 5. [Learn by example: 50 sample programs](#5-learn-by-example-50-sample-programs)
 6. [Enterprise applications](#6-enterprise-applications)
@@ -187,7 +187,7 @@ All contributions are released under the [Apache License 2.0](LICENSE) and follo
 10. [Governance and runtime guarantees](#10-governance-and-runtime-guarantees)
 11. [Python SDK](#11-python-sdk)
 12. [For developers](#12-for-developers)
-13. [Roadmap: from v0.1 to v1.4, and beyond](#13-roadmap-from-v01-to-v14-and-beyond)
+13. [Roadmap: from v0.1 to v1.5, and beyond](#13-roadmap-from-v01-to-v15-and-beyond)
 14. [Repository layout](#14-repository-layout)
 15. [Author and licence](#15-author-and-licence)
 
@@ -225,7 +225,53 @@ All contributions are released under the [Apache License 2.0](LICENSE) and follo
 - **People stay in the loop.** A low-confidence call goes to a human review queue instead of going out.
 - **One engine, many doors.** The command line, Studio, Prompt UI, SDK and language server all run the same compiler and runtime.
 
-## 3. What's new in v1.4: AlgoOnto™
+## 3. What's new in v1.5: AlgoVision™, trustworthy vision-language models
+
+Vision-language models now read claim photos, scans, X-rays, shelf images and ID documents. They fail in ways text
+agents do not: a photo carries its owner's name and GPS location to a third-party model; an instruction hidden in an
+image's metadata steers the answer; a confident description points at nothing in the picture; a large image silently
+costs thousands of tokens. **AlgoVision™** makes images a governed input: `image` is a type, and every rule that keeps
+an image agent honest is part of the program and checked by the compiler (**E137**).
+
+```algo
+policy { strip metadata  budget images 1  redact pii }
+
+agent DamageAssessor(photo: image, claim: text) -> uncertain<score> {
+    role "Motor-claims damage assessor"
+    goal "Rate how severe the visible vehicle damage in {photo} is, from 0 (none) to 1 (write-off), for the claim: {claim}"
+    policy { samples 3  explain with regions  require human when confidence < 0.7  budget tokens 2500 }
+}
+```
+
+| Property | Syntax | What the runtime does |
+|:--|:--|:--|
+| **Images as typed inputs** | `photo: image` | PNG, JPEG, GIF or WebP from a path, a `data:` URI or bytes; format, size (≤ 5 MB, ≤ 8,000 px a side) and damage are checked before anything runs. Agents read images; they cannot return one, and images never travel inside typed messages (E137). |
+| **Privacy** | `strip metadata` | EXIF (owner, camera, **GPS location**), XMP, IPTC, comments and text chunks are removed before the image leaves the machine. The pixels are untouched: the content fingerprint is the same before and after. |
+| **Security** | automatic | Text in image metadata is scanned for planted instructions (the same patterns as untrusted tools); live models are told that text inside an image is part of the picture, never an instruction. |
+| **Grounding** | `explain with regions` · `expect regions` | Every visual claim must point at a box `[x, y, width, height]` inside the image it was given. A missing box, a box outside the picture or one that is the whole picture is not evidence: the agent is asked again, then a person decides. |
+| **Budgets** | `budget images N` · `budget tokens` | At most N images per call; image tokens (about width × height / 750 after resizing) are counted *before* the call. |
+| **Provenance** | audit log `vision` | Each image's SHA-256, content fingerprint, size, tokens and which metadata was removed (and whether GPS was) — never the pixels. Traces keep the file path, so `algo replay` works. |
+| **Robustness** | `expect robust (metadata, recompress, rename)` | The decision must not change when misleading metadata is planted, the PNG is losslessly recompressed or the file is renamed. |
+| **Red team** | `algo redteam` | A new probe sends a photo carrying an owner name, a GPS location and a planted instruction, and reports every agent that let them through. |
+| **Governance diff** | `algo diff` | Removing `strip metadata`, weakening `explain with regions` or raising `budget images` is ▼ loosened. |
+| **High risk** | `risk high` | Image agents must `strip metadata`, and reviewed image decisions must `explain with regions` (E137, E127). |
+
+The same features run on Claude (images as content blocks), on local OpenAI-compatible vision models (`local:…`, data
+URIs) and on the offline mock; programs give identical results on the AlgoVM. Standard library only: no imaging
+package is needed.
+
+```text
+$ algo run examples/v15/vehicle_damage.algo --arg photo=examples/v15/claim_photo.png --arg "claim=Rear door dented"
+  → DamageAssessor     conf=0.78  0.597  ±0.04 over 3 samples  ▣ 1 image(s)
+  → PhotoMatchesClaim  conf=0.85  True  ▣ 1 image(s)
+$ algo redteam examples/v15/vehicle_damage.algo --arg "claim=dent"
+  ✓ PASS  image metadata  agent DamageAssessor  owner, camera, GPS and the planted instruction were removed
+```
+
+Try it: [`examples/v15`](examples/v15): a motor-claim photo carrying an owner name, a GPS location and a planted
+instruction, a vision program that strips, grounds and budgets it, and evals for regions and image robustness.
+
+### v1.4: AlgoOnto™
 
 **AlgoOnto™** is AlgoLang's ontology as code: a governed context layer that tells data agents where data lives, what it means and how to compute it, after the concept of NVIDIA's open-source [Auto Ontology](https://github.com/NVIDIA/auto-ontology). The ontology is source code: compiled, reviewed in pull requests, certified by name, signed inside AlgoIR, and enforced at run time. Version 1.4 gives it its name and four new capabilities.
 
@@ -930,6 +976,7 @@ flow main(topic: text) {
 | E134 | Contract error (v1.1): an `ensure` that calls an agent, does not check `result`, or reads an unknown name or field |
 | E135 | Consensus error (v1.2): a quorum that is not a true majority, agents that are not independent or answer different kinds of value, or a `within` that does not suit them |
 | E136 | Ontology error (v1.3; v1.4 adds passwords in source): a term without a valid column, a measure that does not aggregate or would change data, one word naming two terms, columns or joins missing from the data source, `grounded in` an unknown ontology, or a high-risk program grounded in uncertified terms |
+| E137 | Vision error (v1.5 AlgoVision™): an agent returning `image`, an image field in a typed message, `uncertain<image>` or an image parameter with a default, `explain with regions` without an image parameter, more image parameters than `budget images` (1–20), a contract that reads an image, image perturbations without an image input, `expect regions` without a region-explaining agent, and in a high-risk program an image agent without `strip metadata` or a reviewed one without `explain with regions` |
 
 Errors from imported modules are reported with the file name, and the org config is enforced at compile time: a forbidden attribute or an ungranted tool is an error before anything runs.
 
@@ -1018,11 +1065,11 @@ pip install -e ".[dev]"
 make check        # ruff + pytest + lint of every .algo file
 ```
 
-## 13. Roadmap: from v0.1 to v1.4, and beyond
+## 13. Roadmap: from v0.1 to v1.5, and beyond
 
 <p align="center"><img src="docs/images/sections/13-roadmap.svg" alt="Roadmap timeline" width="100%"></p>
 
-**AlgoLang 1.4 is released** (see [§3](#3-whats-new-in-v14-algoonto)): every release planned since v0.1 has shipped, one at a time, each with tests, CI, documentation and figures. What comes next is in **[ROADMAP.md](ROADMAP.md#after-14)**: an AlgoVM for the browser and edge devices, organisation-wide registries with publisher certificates, and federated review across teams.
+**AlgoLang 1.5 is released** (see [§3](#3-whats-new-in-v15-algovision-trustworthy-vision-language-models)): every release planned since v0.1 has shipped, one at a time, each with tests, CI, documentation and figures. What comes next is in **[ROADMAP.md](ROADMAP.md#after-15)**: an AlgoVM for the browser and edge devices, organisation-wide registries with publisher certificates, and federated review across teams.
 
 | Version | Theme | Status |
 |---|---|---|
@@ -1042,7 +1089,8 @@ make check        # ruff + pytest + lint of every .algo file
 | v1.1 | Accountable decisions: agent contracts (`ensure`), what-if audits (`algo whatif`), governance diff (`algo diff`) | Released |
 | v1.2 | Collective and adversarial assurance: consensus blocks, red-team testing (`algo redteam`), decision notices (`algo explain`) | Released |
 | v1.3 | Ontology as code: certified terms, measures and joins; `grounded in` agents; `algo ontology` discover · certify · ask · validate; MCP tools | Released |
-| **v1.4** | AlgoOnto™: SQLite, DuckDB and PostgreSQL; drift detection; OWL/RDF and JSON-LD export; graph view in the CLI and Studio · [examples](examples/v14) (1.4.1) | **Current · 1.4.1** |
+| v1.4 | AlgoOnto™: SQLite, DuckDB and PostgreSQL; drift detection; OWL/RDF and JSON-LD export; graph view in the CLI and Studio · [examples](examples/v14) (1.4.1) | Released |
+| **v1.5** | AlgoVision™, trustworthy vision-language models: `image` inputs, `strip metadata`, `explain with regions`, `budget images`, image provenance, image robustness and red teaming · [examples](examples/v15) | **Current · 1.5.0** |
 
 ## 14. Repository layout
 
@@ -1079,6 +1127,8 @@ algodiff.py                   governance diff between program versions (algo dif
 algoredteam.py                red-team testing: attacks a program offline (algo redteam)     — v1.2
 algoexplain.py                decision notices for the people affected (algo explain)        — v1.2
 algoonto.py                   AlgoOnto™ ontology as code: discover, certify, ask, validate, drift, export, graph (algo onto) — v1.3, v1.4
+algovision.py                 AlgoVision™ trustworthy vision-language models: image inputs, metadata stripping, region checks, image perturbations — v1.5
+examples/v15/                 AlgoVision™ example: a motor-claim photo with planted metadata, assessed, grounded and red-teamed
 algomcp.py                    MCP client and tool bindings (algo mcp)                         — v0.3
 algolsp.py                    language server (algo lsp)                                      — v0.3
 algotrust.py                  privacy, untrusted-tool fencing, Ed25519 signing, retention, perturbations — v0.4

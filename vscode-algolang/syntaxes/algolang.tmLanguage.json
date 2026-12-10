@@ -73,7 +73,7 @@
         },
         {
           "name": "keyword.other.algolang",
-          "match": "\\b(tool|role|goal|uses|model|policy|use|pack|as|from|mcp|eval|on|case|expect|called|contains|status|output|emits|escalated|stream|pulse|topic|group|map|key|to|escalate|dead|letter|max|flight|event|circuit|qubits|measure|risk|disclose|explain|evidence|redact|pii|retain|days|approvals|always|untrusted|fair|across|robust|consistency|explained|ensure|consensus|of|within|ontology|term|relation|synonyms|column|measure|certified|grounded)\\b"
+          "match": "\\b(tool|role|goal|uses|model|policy|use|pack|as|from|mcp|eval|on|case|expect|called|contains|status|output|emits|escalated|stream|pulse|topic|group|map|key|to|escalate|dead|letter|max|flight|event|circuit|qubits|measure|risk|disclose|explain|evidence|redact|pii|retain|days|approvals|always|untrusted|fair|across|robust|consistency|explained|ensure|consensus|of|within|ontology|term|relation|synonyms|column|measure|certified|grounded|strip|metadata|regions|images)\\b"
         },
         {
           "name": "constant.language.algolang",
@@ -87,7 +87,7 @@
     },
     "type": {
       "name": "support.type.algolang",
-      "match": "\\b(text|score|list|json|bool|uncertain)\\b"
+      "match": "\\b(text|score|list|json|bool|number|image|uncertain)\\b"
     },
     "tool": {
       "name": "support.function.tool.algolang",

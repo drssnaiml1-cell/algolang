@@ -33,6 +33,15 @@ from pathlib import Path
 
 import algoruntime as rt
 
+try:
+    import algovision                     # v1.5: image inputs
+except ImportError:                       # pragma: no cover
+    algovision = None
+
+
+def is_image_input(v):
+    return algovision is not None and algovision.looks_like_image(v)
+
 OPS = {"<": operator.lt, "<=": operator.le, ">": operator.gt, ">=": operator.ge, "==": operator.eq, "!=": operator.ne}
 GREEN, RED, NAVY, GOLD, DIM, END = "\033[32m", "\033[31m", "\033[34m", "\033[33m", "\033[2m", "\033[0m"
 if not sys.stdout.isatty() or __import__("os").environ.get("NO_COLOR"):
@@ -62,7 +71,7 @@ def scores(res):
 def counterfactuals(inputs, values):
     """One input set per value. A listed value already in the text is swapped for each other value;
     otherwise the value is stated at the start of the longest text input."""
-    texts = {k: v for k, v in inputs.items() if isinstance(v, str)}
+    texts = {k: v for k, v in inputs.items() if isinstance(v, str) and not is_image_input(v)}   # v1.5: not paths
     pat = re.compile(r"\b(" + "|".join(re.escape(v) for v in sorted(values, key=len, reverse=True)) + r")\b", re.I)
     present = any(pat.search(v) for v in texts.values())
     target = max(texts, key=lambda k: len(texts[k])) if texts else None
@@ -102,17 +111,41 @@ def check_robust(program, case, flow, perts, op, need, live, audit_dir):
         same, broken = 0, []
         variants = [(k, sd) for k in perts for sd in (1, 2)]
         for kind, sd in variants:
-            inp = {k: algotrust.perturb(v, kind, sd) if isinstance(v, str) else v for k, v in case.inputs.items()}
+            inp = {k: vary(program, v, kind, sd) for k, v in case.inputs.items()}
             if decision(program.run(live=live, quiet=True, audit_dir=audit_dir, flow=flow, **inp)) == base:
                 same += 1
             else:
-                first = next((v for v in inp.values() if isinstance(v, str)), "")
+                first = next((str(v) for k, v in inp.items() if inp[k] is not case.inputs[k]), "") or \
+                    next((v for v in inp.values() if isinstance(v, str)), "")
                 broken.append(dict(perturbation=kind, variant=sd, input=first[:120]))
     finally:
         algotrust.MOCK_CANONICAL[0] = False
     score = same / len(variants) if variants else 1.0
     return dict(perturbations=perts, variants=len(variants), consistency=round(score, 3), required=f"{op} {need:g}",
                 broken_by=broken, passed=OPS[op](score, need))
+
+
+def vary(program, v, kind, seed):
+    """A meaning-preserving variant of one input: text perturbations change text, image perturbations
+    (metadata, recompress, rename) change images; image paths are never treated as text (v1.5)."""
+    import algotrust
+    if is_image_input(v):
+        if kind not in algovision.IMAGE_PERTURBATIONS:
+            return v
+        img = rt.load_input_image("eval input must be", v, [str(Path.cwd()), str(program.base_dir)])
+        return algovision.perturb(img, kind, seed)
+    if kind in (algovision.IMAGE_PERTURBATIONS if algovision else ()):
+        return v
+    return algotrust.perturb(v, kind, seed) if isinstance(v, str) else v
+
+
+def check_regions(res):
+    """v1.5 `expect regions`: every agent that explains with regions pointed at valid boxes in its images."""
+    ex = [c for c in res.calls if (c.get("policy") or {}).get("explain") == "regions" and c.get("explanation")]
+    if not ex:
+        return ["no agent cited image regions (add `explain with regions` to an agent that reads an image)"]
+    return [f"{c['agent']}'s image regions are not valid evidence" for c in ex
+            if not c["explanation"].get("grounded") or not c["explanation"].get("regions")]
 
 
 def check_explained(res):
@@ -188,6 +221,8 @@ def run_evals(program, live=False, replay=None, record=None, only=None, audit_di
             for kind, op, val in case.expects:
                 if kind == "explained":
                     fails += check_explained(res)
+                elif kind == "regions":
+                    fails += check_regions(res)
                 elif kind in ("fair", "robust") and replay is not None:
                     trust["note"] = "fairness and robustness tests run offline or with --live, not from traces"
                 elif kind == "fair":
@@ -201,6 +236,13 @@ def run_evals(program, live=False, replay=None, record=None, only=None, audit_di
                 elif kind == "robust":
                     perts, need = val
                     r = check_robust(program, case, ev.flow, perts, op, need, live, audit_dir)
+                    prev = trust.get("robustness")
+                    if prev:                          # v1.5: several robustness lines (text and image) in one case
+                        r = dict(perturbations=prev["perturbations"] + r["perturbations"],
+                                 variants=prev["variants"] + r["variants"],
+                                 consistency=min(prev["consistency"], r["consistency"]),
+                                 required=f"{prev['required']}; {r['required']}",
+                                 broken_by=prev["broken_by"] + r["broken_by"], passed=prev["passed"] and r["passed"])
                     trust["robustness"] = r
                     if not r["passed"]:
                         b = r["broken_by"][0] if r["broken_by"] else {}
