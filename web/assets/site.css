@@ -228,3 +228,91 @@ footer strong{color:#fff;font-weight:500}
   .specimen pre{font-size:12px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ══════════ home page: 3D scroll story (web/assets/hero3d.js) ══════════ */
+body.home3d{background:radial-gradient(1200px 700px at 70% 30%,#13305d 0%,var(--deep) 60%) fixed,var(--deep)}
+.home3d .bar,.home3d main,.home3d footer{position:relative;z-index:2}
+.home3d .bar{background:rgba(8,21,43,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+@media (min-width:641px){.home3d .bar{position:sticky;top:0;z-index:5}}
+#webgl{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block;pointer-events:none}
+#labels{position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;left:0;top:0;white-space:nowrap;font:500 12px/1.25 var(--sans);color:#DCE6F7;background:rgba(8,21,43,.78);
+  border:1px solid rgba(142,195,255,.35);border-radius:6px;padding:5px 9px;opacity:0;transition:opacity .45s ease,border-color .2s,box-shadow .2s;will-change:transform}
+.lbl b{display:block;font-weight:600;color:#fff;font-family:var(--mono);font-size:12px}
+.lbl span{display:block;color:#8FA0BF;font-size:11px}
+.lbl.show{opacity:1}
+.lbl.gold{border-color:rgba(201,162,39,.6)} .lbl.gold b{color:var(--gold-2)}
+.lbl.warn{border-color:rgba(240,160,64,.7)} .lbl.warn b{color:#F6B868}
+.lbl.ok{border-color:rgba(127,212,155,.7)} .lbl.ok b{color:#9FE3B4}
+.lbl.bad{border-color:rgba(224,69,58,calc(var(--pulse,1)));box-shadow:0 0 18px -4px rgba(224,69,58,.6)} .lbl.bad b{color:#FF8A80}
+.lbl.hot{border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,162,39,.25)}
+
+.hero3d{min-height:calc(100vh - 67px);display:flex;align-items:center;color:#fff;padding:64px 0 40px}
+.hero3d .wrap{width:100%}
+.hero-copy{max-width:600px}
+.eyebrow{display:inline-flex;gap:8px;align-items:center;font:500 13px var(--sans);color:var(--gold-2);text-decoration:none;border:1px solid rgba(201,162,39,.45);
+  background:rgba(201,162,39,.08);padding:6px 12px;border-radius:99px;margin-bottom:26px}
+.eyebrow:hover{color:#fff;border-color:var(--gold)}
+.hero3d h1{font-size:clamp(38px,4.7vw,68px);line-height:.98;letter-spacing:-.035em;font-weight:700;margin:0 0 24px;text-shadow:0 4px 40px rgba(8,21,43,.8)}
+.hero3d h1 em{font-style:normal;background:linear-gradient(100deg,var(--gold) 10%,#F6DE8D 50%,var(--gold) 90%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  background-size:200% 100%;animation:sheen 6s linear infinite}
+@keyframes sheen{to{background-position:-200% 0}}
+.hero3d .lede{font-size:19px;line-height:1.6;color:#C9D3E6;margin:0 0 30px;text-shadow:0 2px 20px rgba(8,21,43,.9)}
+.hero3d .lede strong{color:#fff;font-weight:500}
+.hero3d .install{background:rgba(8,21,43,.75);backdrop-filter:blur(6px)}
+.stats{list-style:none;padding:0;margin:56px 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,170px));gap:14px}
+.stats li{background:rgba(8,21,43,.6);border:1px solid #23395E;border-top:2px solid var(--gold);border-radius:8px;padding:14px 16px;color:#AFC0DC;font-size:14px;backdrop-filter:blur(6px)}
+.stats strong{display:block;font:600 34px/1.1 var(--sans);color:#fff;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.hint{display:flex;align-items:center;gap:12px;margin:40px 0 0;color:#7A8CAD;font-size:13px}
+.hint span{width:20px;height:32px;border:1.5px solid #5A6C8F;border-radius:12px;position:relative;flex:none}
+.hint span::after{content:"";position:absolute;left:50%;top:6px;width:3px;height:7px;margin-left:-1.5px;border-radius:2px;background:var(--gold);animation:wheel 1.8s ease-in-out infinite}
+@keyframes wheel{0%{opacity:0;transform:translateY(0)}30%{opacity:1}100%{opacity:0;transform:translateY(10px)}}
+
+.story{position:relative;color:#fff}
+.chapter{min-height:100vh;display:flex;align-items:center;max-width:var(--wrap);margin:0 auto;padding:0 24px}
+.chapter .card{max-width:470px;min-width:0;width:100%;background:rgba(8,21,43,.78);border:1px solid #23395E;border-left:3px solid var(--gold);border-radius:10px;padding:28px 30px;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 30px 60px -30px rgba(0,0,0,.7);transition:opacity .6s ease,transform .6s ease}
+.webgl .chapter .card{opacity:.35;transform:translateY(24px)}
+.webgl .chapter.on .card{opacity:1;transform:none}
+.chapter .no{font:500 13px var(--mono);color:var(--gold);letter-spacing:.06em;text-transform:uppercase}
+.chapter h2{font-size:clamp(28px,3.2vw,40px);line-height:1.1;letter-spacing:-.02em;font-weight:600;margin:10px 0 14px}
+.chapter p{color:#C9D3E6;margin:0 0 18px;font-size:16.5px}
+.chapter p code{font-size:14px;color:var(--gold-2)}
+.chapter pre{margin:0;background:#06101F;border:1px solid #1C2F52;border-radius:6px;padding:14px 16px;font:12.5px/1.6 var(--mono);color:#E4E9F2;overflow:auto;white-space:pre}
+.story-dots{position:sticky;top:50vh;float:right;margin:0 24px 0 0;padding:0;list-style:none;z-index:3;transform:translateY(-50%);display:flex;flex-direction:column;gap:12px}
+.story-dots button{display:flex;align-items:center;justify-content:flex-end;gap:10px;background:none;border:0;padding:4px;cursor:pointer;color:#7A8CAD;font:500 12px var(--sans)}
+.story-dots button::after{content:"";width:9px;height:9px;border-radius:50%;border:1.5px solid #5A6C8F;transition:all .3s}
+.story-dots button span{opacity:0;transition:opacity .3s}
+.story-dots button:hover span,.story-dots button[aria-current=step] span{opacity:1}
+.story-dots button[aria-current=step]{color:var(--gold-2)}
+.story-dots button[aria-current=step]::after{background:var(--gold);border-color:var(--gold);box-shadow:0 0 12px var(--gold)}
+
+.home3d section.band{background:var(--paper);position:relative}
+.home3d section.band.white{background:var(--white)}
+.home3d section.band.navy{background:var(--ink)}
+.specimen-band{border-top:3px solid var(--gold)}
+.split{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:56px;align-items:center}
+.split .intro{margin-bottom:18px}
+
+/* no WebGL: the page is a plain, complete page on a navy gradient */
+.no-webgl #webgl,.no-webgl #labels,.no-webgl .hint,.no-webgl .story-dots{display:none}
+.no-webgl .chapter{min-height:auto;padding:24px}
+.no-webgl .chapter .card{opacity:1;transform:none;max-width:none}
+
+@media (max-width:960px){
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .split{grid-template-columns:1fr}
+  .story-dots{display:none}
+}
+@media (max-width:640px){
+  .hero3d{padding-top:34vh;align-items:flex-end}
+  .hero3d h1,.hero3d .lede{text-shadow:0 2px 12px rgba(8,21,43,1),0 0 30px rgba(8,21,43,.9)}
+  .stats{margin-top:32px}
+  .hint{display:none}
+  .hero3d .lede{font-size:17px}
+  .chapter{align-items:flex-end;padding-bottom:9vh}
+  .chapter .card{padding:22px 20px;background:rgba(8,21,43,.88)}
+  .lbl{font-size:10.5px;padding:4px 7px}.lbl span{display:none}
+}
+@media (prefers-reduced-motion:reduce){.webgl .chapter .card{opacity:1;transform:none}.hero3d h1 em{animation:none}}
+.hero3d .install code{min-width:0;overflow-wrap:anywhere}

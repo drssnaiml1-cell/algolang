@@ -4,6 +4,15 @@ All notable changes to AlgoLang are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Website
+- **3D home page** (`web/assets/hero3d.js`, built by `tools/build_site.py`): a Three.js scene that the page scrolls through
+  in six chapters (Write, Govern, Prove, Scale, Optimise, Connect). The claims-desk flow is drawn as live agents with
+  claims travelling through them and low-confidence results going to the review queue; the compiler rejects a forbidden
+  attribute at the checker; a verifier sweeps the hash-chained audit log; AlgoPulse™ events stream to decision, review
+  and dead-letter topics; a QAOA answer turns VERIFIED. All text stays in the HTML. The counters (packs, sectors,
+  enterprise applications, compile-time checks) are read from the repository at build time. Respects reduced motion,
+  falls back to a plain page without WebGL, and pauses rendering when off-screen. Three.js 0.160.0 from jsDelivr.
+
 ### Documentation
 - **Language manual v1.0** (`docs/AlgoLang_Documentation_v1.0.pdf`, 108 pages): new chapters for v0.5 domain applications, v0.6 Quantum AI, v0.7 Interoperability and v1.0 (typed messages, AlgoIR and the AlgoVM, packages, Studio sign-in), and error codes E131–E133. It replaces the v0.4 manual.
 

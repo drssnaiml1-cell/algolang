@@ -28,7 +28,7 @@ REPO = "https://github.com/drssnaiml1-cell/algolang"
 VERSION = al.__version__
 MINOR = ".".join(VERSION.split(".")[:2])          # the manual is named per minor version: v0.2
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
-         '<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">')
+         '<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">')
 LOGO = ('<svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.5" fill="none" stroke="#C9A227" stroke-width="2"/>'
         '<path d="M16 7 L25 23 L7 23 Z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>'
         '<circle cx="16" cy="7" r="2.6" fill="#C9A227"/><circle cx="25" cy="23" r="2.6" fill="#C9A227"/><circle cx="7" cy="23" r="2.6" fill="#C9A227"/></svg>')
@@ -118,7 +118,7 @@ def hl(src):
     return "".join(out)
 
 
-def page(name, title, body, desc, extra_head="", scripts=""):
+def page(name, title, body, desc, extra_head="", scripts="", body_class=""):
     nav = "".join(f'<a href="{h}"{" aria-current=page" if h == name else ""}>{t}</a>' for h, t in NAV)
     return f"""<!doctype html>
 <html lang="en">
@@ -133,7 +133,7 @@ def page(name, title, body, desc, extra_head="", scripts=""):
 <link rel="stylesheet" href="assets/site.css">
 {extra_head}
 </head>
-<body>
+<body{f' class="{body_class}"' if body_class else ""}>
 <header class="bar"><div class="wrap">
   <a class="brand" href="index.html">{LOGO}<span>Algo<b>Lang</b></span></a>
   <nav class="nav" aria-label="Main">{nav}<a class="gh" href="{REPO}">GitHub</a></nav>
@@ -193,21 +193,94 @@ def run_hero():
 
 
 # ═════════════════════════════════ pages ═════════════════════════════════════
+THREE_VERSION = "0.160.0"                               # pinned: the home page's 3D scene is tested against it
+IMPORT_MAP = ('<script type="importmap">{"imports":{'
+              f'"three":"https://cdn.jsdelivr.net/npm/three@{THREE_VERSION}/build/three.module.js",'
+              f'"three/addons/":"https://cdn.jsdelivr.net/npm/three@{THREE_VERSION}/examples/jsm/"'
+              '}}</script>')
+
+# The scroll story on the home page: each chapter flies the 3D camera to one station (web/assets/hero3d.js).
+CHAPTERS = [
+    ("Write", "Unsafe programs never run.",
+     "The compiler reads <code>.algo</code> source through a Lark grammar into an AST, and a checker rejects "
+     "{n_codes} kinds of mistake (E100–E137) before any model is called: a call to something that is not an agent, "
+     "a tool nobody declared, a protected attribute passed to an agent, an uncertain value compared without its confidence.",
+     'agent Screener(cv: text, caste: text) -> score {\n    policy { forbid caste, religion, gender }\n}\n// error E108: forbidden attribute \'caste\''),
+    ("Govern", "Every call is governed.",
+     "Budgets in tokens, money, watt-hours and CO₂. Only the tools an agent declares, and only if the organisation allows them. "
+     "When a result falls below its confidence gate, it waits in a review queue until a named person decides.",
+     'policy {\n    budget tokens 2000\n    require human when confidence < 0.80\n}'),
+    ("Prove", "Every decision leaves a chain.",
+     "Each agent call is written to an audit log in which every record carries the hash of the one before it. "
+     "<code>algo audit verify</code> finds the first edited or deleted line. Traces replay for free, and <code>eval</code> blocks run in CI.",
+     '$ algo audit verify\n  ✓ claims_ops.audit.jsonl   12 records, chain intact\n  ✓ review_queue.jsonl        3 records, chain intact'),
+    ("Scale", "Real time, same rules.",
+     "A <code>stream</code> block runs a flow for every event on an AlgoPulse™ topic, with the same policies, budgets, "
+     "human gate and audit log as any other run. Results go to a decision topic, a review topic or a dead-letter topic.",
+     'stream order_flow on main {\n    from pulse "market" topic "orders.intent"\n    to topic "orders.decisions"\n    escalate to topic "orders.review"\n    max in flight 8\n}'),
+    ("Optimise", "Quantum answers, verified.",
+     "Agents reach a quantum computer only through declared, audited tools, under shot and qubit limits written in the policy. "
+     "Every QAOA answer is checked against the exact classical optimum, and an unverified answer is never used.",
+     'policy { shots 2048  max qubits 12 }\n\nif portfolio contains "VERIFIED" {\n    fit = RiskReview(request, portfolio)\n}'),
+    ("Connect", "One engine, many doors.",
+     "The command line, Studio, the Prompt UI, the Python SDK and the VS Code language server all run the same compiler and runtime, "
+     "and talk to Claude, MCP tool servers, AlgoPulse™ buses and quantum backends.",
+     '$ algo studio          # browser IDE\n$ algo ui              # plain-English Prompt UI\n>>> import algolang     # Python SDK'),
+]
+
+
 def home(catalog, run_out):
     n_packs, n_sectors = len(catalog["packs"]), len(catalog["sectors"])
+    n_codes = len(re.findall(r"^\| E1\d\d \|", (ROOT / "README.md").read_text(encoding="utf-8"), re.M))
+    n_apps = sum(1 for d in (ROOT / "enterprise-apps").iterdir() if d.is_dir() and not d.name.startswith((".", "_")))
+    chapters = "".join(
+        f'<article class="chapter" data-step="{i}"><div class="card">'
+        f'<span class="no">0{i} · {esc(k)}</span><h2>{t}</h2><p>{p.format(n_codes=n_codes)}</p>'
+        f'<pre>{hl(c) if not c.startswith("$") else esc(c)}</pre></div></article>'
+        for i, (k, t, p, c) in enumerate(CHAPTERS, 1))
+    dots = "".join(f'<li><button aria-label="Chapter {i}: {esc(k)}"><span>{esc(k)}</span></button></li>'
+                   for i, (k, *_) in enumerate(CHAPTERS, 1))
     body = f"""
+<canvas id="webgl" aria-hidden="true"></canvas>
+<div id="labels" aria-hidden="true"></div>
 <main>
-<section class="hero"><div class="wrap">
-  <div>
-    <h1>Every unit of work is an agent.</h1>
-    <p class="lede">AlgoLang is a programming language for building AI systems out of agents instead of functions.
+<div class="h3d-zone">
+<section class="hero3d" data-step="0"><div class="wrap">
+  <div class="hero-copy">
+    <a class="eyebrow" href="changelog.html">v{VERSION} · AlgoVision™ trustworthy vision-language models <span aria-hidden="true">→</span></a>
+    <h1>Every unit of work <br>is an <em>agent</em>.</h1>
+    <p class="lede">AlgoLang is a programming language for AI systems built from agents instead of functions.
     Each agent states its <strong>role</strong>, its <strong>goal</strong>, the <strong>tools</strong> it may use and the
-    <strong>policy</strong> it must obey. The compiler and runtime enforce those rules, so governance is part of the program rather than a document beside it.</p>
+    <strong>policy</strong> it must obey, and the compiler and runtime enforce them. Every decision is governed, explained, signed and tested before it ships.</p>
     <div class="cta">
       <a class="btn gold" href="playground.html">Try it in your browser</a>
-      <a class="btn line" href="guide.html">Install and run</a>
+      <a class="btn line" href="#story">See how it works</a>
     </div>
     <div class="install"><span>$</span><code>pip install git+{REPO}</code><button data-copy="pip install git+{REPO}">Copy</button></div>
+  </div>
+  <ul class="stats">
+    <li><strong data-count="{n_packs}">{n_packs}</strong>domain packs</li>
+    <li><strong data-count="{n_sectors}">{n_sectors}</strong>sectors</li>
+    <li><strong data-count="{n_apps}">{n_apps}</strong>enterprise applications</li>
+    <li><strong data-count="{n_codes}">{n_codes}</strong>compile-time checks</li>
+  </ul>
+  <p class="hint" aria-hidden="true"><span></span>Scroll to fly through the language · hover an agent</p>
+</div></section>
+
+<section class="story" id="story" aria-label="How AlgoLang works, in six chapters">
+  <ol class="story-dots">{dots}</ol>
+  {chapters}
+</section>
+</div>
+
+<section class="band specimen-band"><div class="wrap split">
+  <div>
+    <h2>A real program, and its real run</h2>
+    <p class="intro">This is the flow drawn in 3D above. The output on the right is not a mock-up: the site build runs this program
+    with the offline backend every time it publishes, so it never drifts from the code.</p>
+    <p class="intro">One agent of your own, three from the <code>insurance.fraud_screening</code> pack, two of them in parallel,
+    and a human gate on anything below 0.80 confidence.</p>
+    <a class="btn dark" href="playground.html">Open it in the playground</a>
   </div>
   <figure class="specimen" style="margin:0" aria-label="An AlgoLang program and the output of running it">
     <div class="tabs"><span class="on">claims_desk.algo</span></div>
@@ -294,7 +367,9 @@ def home(catalog, run_out):
 </main>"""
     return page("index.html", "AlgoLang: an agent-native programming language", body,
                 "AlgoLang is a programming language for governed multi-agent AI: agents instead of functions, "
-                "policies the compiler enforces, and 120 ready-made domain programs.")
+                f"policies the compiler enforces, and {n_packs} ready-made domain programs.",
+                extra_head=IMPORT_MAP, body_class="home3d",
+                scripts='<script type="module" src="assets/hero3d.js"></script>')
 
 
 def library(catalog):
