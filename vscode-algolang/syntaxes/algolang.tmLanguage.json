@@ -69,15 +69,15 @@
       "patterns": [
         {
           "name": "keyword.control.algolang",
-          "match": "\\b(if|else|emit|par|for|in|and|or|not)\\b"
+          "match": "\\b(if|else|emit|par|for|in|and|or|not|match|let|mut)\\b"
         },
         {
           "name": "keyword.other.algolang",
-          "match": "\\b(tool|role|goal|uses|model|policy|use|pack|as|from|mcp|eval|on|case|expect|called|contains|status|output|emits|escalated|stream|pulse|topic|group|map|key|to|escalate|dead|letter|max|flight|event|circuit|qubits|measure|risk|disclose|explain|evidence|redact|pii|retain|days|approvals|always|untrusted|fair|across|robust|consistency|explained|ensure|consensus|of|within|ontology|term|relation|synonyms|column|measure|certified|grounded|strip|metadata|regions|images)\\b"
+          "match": "\\b(tool|role|goal|uses|model|policy|use|pack|as|from|mcp|eval|on|case|expect|called|contains|status|output|emits|escalated|stream|pulse|topic|group|map|key|to|escalate|dead|letter|max|flight|event|circuit|qubits|measure|risk|disclose|explain|evidence|redact|pii|retain|days|approvals|always|untrusted|fair|across|robust|consistency|explained|ensure|consensus|of|within|ontology|term|relation|synonyms|column|measure|certified|grounded|strip|metadata|regions|images|enum)\\b"
         },
         {
           "name": "constant.language.algolang",
-          "match": "\\b(true|false)\\b"
+          "match": "\\b(true|false|Ok|Err|Some|None)\\b"
         }
       ]
     },
@@ -87,7 +87,7 @@
     },
     "type": {
       "name": "support.type.algolang",
-      "match": "\\b(text|score|list|json|bool|number|image|uncertain)\\b"
+      "match": "\\b(text|score|list|json|bool|number|image|uncertain|Result|Option)\\b"
     },
     "tool": {
       "name": "support.function.tool.algolang",
@@ -107,7 +107,7 @@
     },
     "operator": {
       "name": "keyword.operator.algolang",
-      "match": "->|<=|>=|==|!=|<|>|="
+      "match": "->|=>|<=|>=|==|!=|<|>|=|\\?"
     }
   }
 }

@@ -150,6 +150,8 @@ class Program:
         res = RunResult(run_id=rt.run_id, inputs={k: inputs[k] for k in names}, audit_path=str(rt.audit_path))
         try:
             res.values = ns[f"flow_{flow}"](**{k: inputs[k] for k in names}) or []          # v0.7: typed in the flow
+            if getattr(rt, "flow_status", "ok") == "stopped":                              # v1.6: `?` met Err/None
+                res.ok, res.status, res.problem = False, "stopped", str(res.values[-1] if res.values else "stopped")
         except _rt.PolicyViolation as e:
             res.ok, res.status, res.problem = False, "blocked", str(e)
             rt.write_trace(status="blocked", problem=str(e))

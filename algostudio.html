@@ -283,10 +283,10 @@ flow main(topic: text) {
 `;
 
 // ── editor: highlighting, gutter, keys ─────────────────────────────
-const KW = new Set("agent flow model tool par for in if else emit true false".split(" "));
+const KW = new Set("agent flow model tool par for in if else emit true false enum match let mut".split(" "));
 const CL = new Set("role goal uses policy".split(" "));
 const PO = new Set("budget tokens retry timeout require human when confidence forbid".split(" "));
-const TY = new Set("text score list json bool".split(" "));
+const TY = new Set("text score list json bool number image uncertain Result Option Ok Err Some None".split(" "));
 function highlight(src){
   const re = /(\/\/[^\n]*)|("(?:[^"\\\n]|\\.)*"?)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)|([\s\S])/g;
   let out = "", m;

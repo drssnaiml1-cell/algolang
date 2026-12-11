@@ -1,7 +1,7 @@
 // Shared helpers for the AlgoLang website: syntax highlighting and copy buttons.
 (function (g) {
-  const KW = new Set("agent flow model tool use pack as policy role goal uses model budget tokens retry timeout require human when confidence forbid cache par for in if else emit seconds".split(" "));
-  const TY = new Set("text score list json bool".split(" "));
+  const KW = new Set("agent flow model tool use pack as policy role goal uses model budget tokens retry timeout require human when confidence forbid cache par for in if else emit seconds enum match let mut".split(" "));
+  const TY = new Set("text score list json bool number image uncertain Result Option Ok Err Some None".split(" "));
   const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const RX = /(\/\/[^\n]*)|("(?:[^"\\\n]|\\.)*"?)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_][A-Za-z_0-9]*)|([\s\S])/g;
   function highlight(src) {

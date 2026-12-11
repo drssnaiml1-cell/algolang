@@ -74,6 +74,23 @@ KEYWORDS = {
                  "term's definition. Written by `algo ontology certify`; uncertified terms are flagged in answers.",
     "measure": "**measure** (v1.3) — a term's certified SQL aggregate, e.g. `measure \"SUM(order_lines.amount)\"`; "
                "every answer computes the metric this way.",
+    "enum": "**enum** (v1.6) — a closed set of answers: `enum Verdict { Approve, Reject, Investigate }`. An agent that "
+            "returns `Verdict` may only answer one of its variants; `match` must handle every one (E138, E139).",
+    "match": "**match** (v1.6) — `match v { Approve => { … } Reject => { … } _ => { … } }`. Works on an enum, a "
+             "`Result` (`Ok(v)`, `Err(e)`) or an `Option` (`Some(v)`, `None`). Every case must be handled, or `_` "
+             "given (E139).",
+    "let": "**let** (v1.6) — `let x = A(y)` binds a value that cannot change (E141); `let mut x = …` can be assigned "
+           "again, keeping its type. A new `let x` shadows the old one.",
+    "mut": "**mut** (v1.6) — `let mut x = …`: a variable that may be assigned again (with the same type).",
+    "Result": "**Result<T>** (v1.6) — the agent answers `Ok(value)`, or `Err(reason)` if the call fails (budget, "
+              "timeout, invalid answer, blocked by policy). Handle it with `match`, or unwrap it with `?`.",
+    "Option": "**Option<T>** (v1.6) — the agent answers `Some(value)`, or `None` when there is no answer, instead of "
+              "guessing. Handle it with `match`, or unwrap it with `?`.",
+    "Ok": "**Ok(v)** (v1.6) — the successful case of a `Result`; `v` is the agent's answer, with its `.confidence`.",
+    "Err": "**Err(e)** (v1.6) — the failed case of a `Result`; `e` is the reason, as text. The failure is also in "
+           "the audit log.",
+    "Some": "**Some(v)** (v1.6) — the case of an `Option` that has an answer.",
+    "None": "**None** (v1.6) — the case of an `Option` with no answer.",
     "consensus": "**consensus** (v1.2) — `v = consensus 2 of { A(x), B(x), C(x) } within 0.1`: independent agents "
                  "answer in parallel; the decision stands only if a majority quorum agrees. Dissent is audited; "
                  "without a quorum a person decides. A numeric consensus is uncertain: check `v.confidence`.",

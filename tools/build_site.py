@@ -70,6 +70,22 @@ flow main(cv: text, caste: text) {
     s = Screener(cv, caste)
     emit s
 }''', {}),
+    ("Rust-style: enum, Result, Option, match", "examples/rust_style.algo",
+     {"claim": "Rear-end collision in Pune on 3 March, bumper and boot lid damaged, policy MH-20931"}),
+    ("Missing case (compile error on purpose)", '''// `match` must handle every case. Add `Investigate => { … }` (or `_ => { … }`) and press Run.
+enum Verdict { Approve, Reject, Investigate }
+
+agent Decide(claim: text) -> Verdict {
+    role  "Senior claims adjuster"
+    goal  "Approve, reject or investigate this claim: {claim}"
+}
+
+flow main(claim: text) {
+    match Decide(claim) {
+        Approve => { emit "Pay the claim" }
+        Reject  => { emit "Write to the customer" }
+    }
+}''', {}),
     ("Write your own", '''// Every unit of work is an agent. Change the role and goal, then press Run.
 agent Explainer(topic: text) -> text {
     role  "Patient teacher"
@@ -97,8 +113,8 @@ def esc(s):
 
 
 KW = set("agent flow model tool use pack as policy role goal uses budget tokens retry timeout require human when "
-         "confidence forbid cache par for in if else emit seconds".split())
-TY = set("text score list json bool".split())
+         "confidence forbid cache par for in if else emit seconds enum match let mut".split())
+TY = set("text score list json bool number image uncertain Result Option Ok Err Some None".split())
 
 
 def hl(src):

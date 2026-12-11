@@ -1,0 +1,52 @@
+// Rust-style AlgoLang (v1.6): enum, Result, Option, match, ? and let.
+// Run it:  algo run examples/rust_style.algo --arg "claim=Rear-end collision in Pune on 3 March, bumper and boot lid damaged, policy MH-20931"
+
+// A closed set of answers: Decide may only answer one of these, and `match` must handle all three.
+enum Verdict { Approve, Reject, Investigate }
+
+// Result<T>: a failure (budget, timeout, invalid answer, blocked by policy) is a value, Ok(facts) or Err(reason).
+agent Extract(claim: text) -> Result<text> {
+    role  "Claims intake clerk"
+    goal  "Extract the date, place and damage from: {claim}"
+    policy { budget tokens 2000  retry 1 }
+}
+
+// Option<T>: "there is no policy number" is a real answer (None), not a guess.
+agent PolicyNumber(claim: text) -> Option<text> {
+    role  "Records clerk"
+    goal  "Find the policy number quoted in: {claim}"
+}
+
+agent Decide(facts: text) -> Verdict {
+    role  "Senior claims adjuster"
+    goal  "Decide whether to approve, reject or investigate this claim: {facts}"
+    policy { require human when confidence < 0.80 }
+}
+
+agent Letter(decision: Verdict, facts: text) -> text {
+    role  "Customer letter writer"
+    goal  "Write a two-sentence letter telling the customer the decision ({decision}) on: {facts}"
+}
+
+flow main(claim: text) {
+    let facts = Extract(claim)?              // Err stops the flow here and reports why; Ok gives the facts
+    let mut note = "no policy number quoted" // `let` cannot change; `let mut` can
+    match PolicyNumber(claim) {
+        Some(n) => { note = n }
+        None    => { }
+    }
+    let verdict = Decide(facts)
+    match verdict {                          // leave out a case and the compiler refuses (E139)
+        Approve     => { emit Letter(Verdict.Approve, facts), note }
+        Reject      => { emit Letter(Verdict.Reject, facts), note }
+        Investigate => { emit "Sent to the fraud team for investigation", note }
+    }
+}
+
+eval rust_style on main {
+    case "rear-end collision" (claim = "Rear-end collision in Pune on 3 March, bumper and boot lid damaged, policy MH-20931") {
+        expect status ok
+        expect called Decide
+        expect emits 2
+    }
+}

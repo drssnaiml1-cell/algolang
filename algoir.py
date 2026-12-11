@@ -64,7 +64,12 @@ class ToIR:
             return {"lit": {"true": True, "false": False}[n]} if n in ("true", "false") else {"var": n}
         if d == "attr":
             var, *path = str(e.children[0]).split(".")
+            if var in self.p.enums and len(path) == 1:          # v1.6: Verdict.Approve
+                return {"lit": path[0]}
             return {"attr": var, "path": path}
+        if d == "try_expr":                                      # v1.6: value?
+            inner = e.children[0]
+            return {"try": {"var": str(inner)} if isinstance(inner, Token) else self.expr(inner)}
         if d == "par_block":
             return {"par": [self.expr(c) for c in e.children]}
         if d == "par_for":
@@ -106,6 +111,15 @@ class ToIR:
                 out.append({"emit": [self.expr(e) for e in s.children]})
             elif s.data == "expr_stmt":
                 out.append({"do": self.expr(s.children[0])})
+            elif s.data == "let_stmt":                           # v1.6: immutability was checked by the compiler
+                out.append({"assign": [str(s.children[1])], "expr": self.expr(s.children[2])})
+            elif s.data == "match_stmt":                         # v1.6: exhaustive match
+                import algoc
+                arms = []
+                for arm in s.children[1:]:
+                    tag, bound, body = algoc.match_arm_parts(arm)
+                    arms.append({"tag": tag, "bind": bound, "body": self.block(body)})
+                out.append({"match": self.expr(s.children[0]), "arms": arms})
             else:
                 raise IRError(f"cannot compile statement '{s.data}'")
         return out
@@ -113,6 +127,7 @@ class ToIR:
 
 def to_ir(prog, program_name, source_text=""):
     """An AlgoIR document (dict) for a checked Program."""
+    import algoc
     import algoruntime as rt
     circuits = {c.tool: c.qasm() for c in prog.circuits.values()}
     tools = []
@@ -131,12 +146,16 @@ def to_ir(prog, program_name, source_text=""):
         "ontologies": {n: _onto_payload(o) for n, o in prog.ontologies.items()},
         "trust": {"untrusted": sorted(prog.untrusted), "risk": prog.risk[0] if prog.risk else None,
                   "disclosure": prog.disclosure},
-        "agents": [{"name": a.name, "params": [[x.name, x.type, x.default] for x in a.params], "returns": a.returns,
-                    "role": a.role, "goal": a.goal, "uses": list(a.uses), "model": a.model, "policy": a.policy}
+        "agents": [dict({"name": a.name, "params": [[x.name, x.type, x.default] for x in a.params],
+                         "returns": algoc.inner_of(a.returns), "role": a.role, "goal": a.goal, "uses": list(a.uses),
+                         "model": a.model, "policy": a.policy},
+                        **({"wrap": algoc.wrap_of(a.returns)} if algoc.wrap_of(a.returns) else {}))
                    for a in prog.agents.values()],
         "flows": [{"name": f.name, "params": [[x.name, x.type] for x in f.params], "body": c.block(f.body)}
                   for f in prog.flows.values()],
     }
+    if prog.enums:                                               # v1.6 (only when used: older IR is unchanged)
+        doc["enums"] = {k: list(v) for k, v in prog.enums.items()}
     doc["sha256"] = digest(doc)
     return doc
 
@@ -228,6 +247,8 @@ class Machine:
                 r.tool(t["name"])
         if doc.get("types"):
             r.types(doc["types"])
+        if doc.get("enums"):                                     # v1.6
+            r.enums(doc["enums"])
         for oname, od in (doc.get("ontologies") or {}).items():   # v1.3
             r.register_ontology(oname, od)
         tr = doc.get("trust") or {}
@@ -236,7 +257,8 @@ class Machine:
         self.agents = {}
         for a in doc["agents"]:
             spec = rt.AgentSpec(name=a["name"], params=[tuple(p) for p in a["params"]], returns=a["returns"],
-                                role=a["role"], goal=a["goal"], uses=a["uses"], model=a["model"], policy=a["policy"])
+                                role=a["role"], goal=a["goal"], uses=a["uses"], model=a["model"], policy=a["policy"],
+                                wrap=a.get("wrap"))
             self.agents[a["name"]] = r.agent(spec)
         self.flows = {f["name"]: f for f in doc["flows"]}
 
@@ -259,6 +281,8 @@ class Machine:
             return r.par(*[(lambda c=c: self.ev(c, env)) for c in e["par"]])
         if "consensus" in e:
             return r.consensus(e["consensus"], [(lambda c=c: self.ev(c, env)) for c in e["of"]], within=e.get("within"))
+        if "try" in e:                                           # v1.6: value? (EarlyExit on Err / None)
+            return r.try_(self.ev(e["try"], env))
         if "par_for" in e:
             var, body = e["par_for"], e["do"]
             return r.par_map(lambda it: self.ev(body, dict(env, **{var: it})), env[e["in"]])
@@ -292,6 +316,15 @@ class Machine:
                 self.rt.emit(*[self.ev(e, env) for e in s["emit"]])
             elif "do" in s:
                 self.ev(s["do"], env)
+            elif "match" in s:                                   # v1.6
+                x = self.ev(s["match"], env)
+                tag = self.rt.tag(x)
+                for arm in s["arms"]:
+                    if arm["tag"] in ("_", tag):
+                        if arm.get("bind"):
+                            env[arm["bind"]] = self.rt.payload(x)
+                        self.exec(arm["body"], env)
+                        break
 
     def run_flow(self, name="main", inputs=None):
         f = self.flows.get(name)
@@ -304,7 +337,10 @@ class Machine:
         vals = self.rt.typed_inputs(name, [(p, t, inputs[p]) for p, t in f["params"]])
         env = {p: v for (p, _t), v in zip(f["params"], vals)}
         self.rt.begin_flow(name, dict(env))
-        self.exec(f["body"], env)
+        try:
+            self.exec(f["body"], env)
+        except self.rt_mod.EarlyExit as stop:                    # v1.6: `?` met an Err or a None
+            self.rt.stopped(stop)
         return self.rt.end_flow()
 
 
@@ -331,6 +367,8 @@ class IRProgram:
         res.run_id, res.audit_path = m.rt.run_id, str(m.rt.audit_path)
         try:
             res.values = m.run_flow(flow, inputs) or []
+            if getattr(m.rt, "flow_status", "ok") == "stopped":                     # v1.6: `?` met Err/None
+                res.ok, res.status, res.problem = False, "stopped", str(res.values[-1] if res.values else "stopped")
         except rt.PolicyViolation as e:
             res.ok, res.status, res.problem = False, "blocked", str(e)
             m.rt.write_trace(status="blocked", problem=str(e))
