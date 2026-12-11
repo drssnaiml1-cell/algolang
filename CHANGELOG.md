@@ -4,6 +4,34 @@ All notable changes to AlgoLang are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Added: Rust-style types and control flow (v1.6, in development)
+- **`enum Name { A, B, C }`**: an agent that returns an enum may only answer one of its variants. Live models are
+  told the variants, answers are matched forgivingly (case, quotes, `Verdict.A`) and anything else is retried, then
+  refused like an invalid typed message. Flow inputs of an enum type are checked at the door; `Verdict.Approve` is a
+  value that can be passed to agents.
+- **`-> Result<T>`**: a failed agent call (budget, timeout, invalid answer, blocked by policy) becomes `Err(reason)`
+  instead of ending the run; the failure is still audited. **`-> Option<T>`**: a model may answer that there is no
+  answer (`None`) instead of guessing; live models are told how.
+- **`match`** on an enum, `Result` or `Option`, with `Ok(v)`, `Err(e)`, `Some(v)`, `None`, variants (bare or
+  `Enum.Variant`) and `_`. The compiler requires every case; `Ok(v)` keeps the answer's confidence.
+- **`?`**: `x = Agent(…)?` unwraps `Ok` / `Some`; on `Err` / `None` the flow stops, emits the error, writes a
+  `stopped` record into the hash-chained audit log, and the run reports status `stopped` (SDK, CLI, AlgoVM).
+- **`let` / `let mut`**: `let` bindings and `match` bindings cannot be assigned again; `let mut` can, keeping its
+  type; a new `let` shadows. Plain `x = …` is unchanged.
+- New compile-time checks **E138** (enums), **E139** (match), **E140** (Result/Option misuse), **E141** (immutable
+  bindings). AlgoIR gains `enums`, an agent `wrap`, `let`, `match` and `try`, written only when a program uses them,
+  so existing IR documents and their hashes are unchanged.
+- Example `examples/rust_style.algo`; two playground examples; language-server hovers, VS Code and Studio
+  highlighting; tests in `tests/test_v16_rust_style.py`.
+### Website
+- **3D home page** (`web/assets/hero3d.js`, built by `tools/build_site.py`): a Three.js scene that the page scrolls through
+  in six chapters (Write, Govern, Prove, Scale, Optimise, Connect). The claims-desk flow is drawn as live agents with
+  claims travelling through them and low-confidence results going to the review queue; the compiler rejects a forbidden
+  attribute at the checker; a verifier sweeps the hash-chained audit log; AlgoPulse™ events stream to decision, review
+  and dead-letter topics; a QAOA answer turns VERIFIED. All text stays in the HTML. The counters (packs, sectors,
+  enterprise applications, compile-time checks) are read from the repository at build time. Respects reduced motion,
+  falls back to a plain page without WebGL, and pauses rendering when off-screen. Three.js 0.160.0 from jsDelivr.
+
 ### Documentation
 - **Language manual v1.0** (`docs/AlgoLang_Documentation_v1.0.pdf`, 108 pages): new chapters for v0.5 domain applications, v0.6 Quantum AI, v0.7 Interoperability and v1.0 (typed messages, AlgoIR and the AlgoVM, packages, Studio sign-in), and error codes E131–E133. It replaces the v0.4 manual.
 

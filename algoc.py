@@ -88,6 +88,8 @@ class Program:
     untrusted: set = field(default_factory=set)   # tools declared `untrusted` (v0.4)
     records: dict = field(default_factory=dict)   # v1.0 typed messages: name → {field: type}
     record_lines: dict = field(default_factory=dict)
+    enums: dict = field(default_factory=dict)     # v1.6 Rust-style enums: name → [variants]
+    enum_lines: dict = field(default_factory=dict)
 
 
 @dataclass
@@ -191,14 +193,30 @@ def literal_value(t):
 
 
 def type_str(node) -> str:
-    """`text` → "text";  `uncertain<score>` → "uncertain<score>"."""
+    """`text` → "text";  `uncertain<score>` → "uncertain<score>";  v1.6: `Result<score>`, `Option<Verdict>`."""
     if isinstance(node, Tree) and node.data == "uncertain_type":
         return f"uncertain<{node.children[0]}>"
+    if isinstance(node, Tree) and node.data in ("result_type", "option_type"):
+        return f"{'Result' if node.data == 'result_type' else 'Option'}<{type_str(node.children[0])}>"
     return str(node)
 
 
 def base_type(t: str) -> str:
     return t[10:-1] if t.startswith("uncertain<") else t
+
+
+# v1.6 Rust-style types ─────────────────────────────────────────
+def wrap_of(t: str):
+    """'result' for Result<T>, 'option' for Option<T>, else None."""
+    return "result" if t.startswith("Result<") else "option" if t.startswith("Option<") else None
+
+
+def inner_of(t: str) -> str:
+    """Result<T> / Option<T> → T (anything else is returned unchanged)."""
+    return t[7:-1] if wrap_of(t) else t
+
+
+RESERVED_VARIANTS = {"Ok", "Err", "Some", "None", "_"}
 
 
 def build_params(node) -> list[Param]:
@@ -415,6 +433,22 @@ def to_ast(tree: Tree) -> tuple[Program, list[Diag]]:
                 rec[fname] = ftype
             prog.records[str(tname)] = rec
             prog.record_lines[str(tname)] = _line(item)
+        elif item.data == "enum_decl":                       # v1.6: a closed set of answers
+            ename, *variants = [str(c) for c in item.children if c is not None]
+            line = _line(item)
+            if ename in prog.enums:
+                diags.append(Diag("E138", line, f"enum '{ename}' is defined twice"))
+            seen = []
+            for v in variants:
+                if v in RESERVED_VARIANTS:
+                    diags.append(Diag("E138", line, f"enum {ename}: '{v}' is reserved for Result, Option and "
+                                                    f"`match`; choose another variant name"))
+                elif v in seen:
+                    diags.append(Diag("E138", line, f"enum {ename}: variant '{v}' is listed twice"))
+                else:
+                    seen.append(v)
+            prog.enums[ename] = seen
+            prog.enum_lines[ename] = line
         elif item.data == "ontology_decl":                   # v1.3: ontology as code
             parse_ontology(item, prog, diags)
         elif item.data == "eval_decl":
@@ -668,11 +702,13 @@ class Checker:
         self.check_org()
         self.check_mcp()
         self.check_records()
+        self.check_enums()
         only_ontology = self.p.ontologies and not self.p.flows and not any(a.origin is None for a in self.p.agents.values())
         if "main" not in self.p.flows and not library and not only_ontology:   # v1.3: an ontology file is a library
             self.err("E111", 1, "program has no `flow main(...)` entry point")
         for f in self.p.flows.values():
             env = {}
+            self.lets = {}                   # v1.6: name → True for `let mut`, False for `let` (immutable)
             self.inputs = {prm.name for prm in f.params}
             for prm in f.params:
                 self.check_type(prm.type, prm.line)
@@ -937,10 +973,19 @@ class Checker:
                         self.err("E115", a.line, f"agent {a.name}{where} uses tool '{t}', which the organisation "
                                                  f"policy does not allow (allowed_tools in algo.config.json)")
 
-    def check_type(self, t, line):
-        if base_type(t) not in TYPES and base_type(t) not in self.p.records:
-            self.err("E105", line, f"unknown type '{t}' (use: {', '.join(sorted(TYPES))}, a declared `type`, "
-                                   f"or uncertain<T>)")
+    def check_type(self, t, line, answer=False):
+        w = wrap_of(t)
+        if w:                                                  # v1.6: Result<T> / Option<T>
+            if not answer:
+                self.err("E140", line, f"'{t}': Result and Option describe what an agent answers; an input takes "
+                                       f"the plain value (unwrap it first with `match` or `?`)")
+            if wrap_of(inner_of(t)):
+                self.err("E140", line, f"'{t}': Result and Option cannot be nested")
+                return
+            return self.check_type(inner_of(t), line, answer=True)
+        if base_type(t) not in TYPES and base_type(t) not in self.p.records and base_type(t) not in self.p.enums:
+            self.err("E105", line, f"unknown type '{t}' (use: {', '.join(sorted(TYPES))}, a declared `type` or "
+                                   f"`enum`, uncertain<T>, Result<T> or Option<T>)")
         elif t.startswith("uncertain<") and base_type(t) in self.p.records:
             self.err("E132", line, f"'{t}': typed messages cannot be uncertain; return {base_type(t)} and check "
                                    f"its .confidence")
@@ -953,6 +998,9 @@ class Checker:
                 if t == "image":
                     self.err("E137", line, f"type {name}: field '{f}' cannot be an image; pass images to agents "
                                            f"as `image` parameters, so each one is checked and audited")
+                elif t in self.p.enums:
+                    self.err("E138", line, f"type {name}: field '{f}' cannot be an enum yet; make it text, or have an "
+                                           f"agent return the enum {t} directly")
                 elif t not in TYPES | {"number"} and t not in self.p.records:
                     self.err("E132", line, f"type {name}: field '{f}' has unknown type '{t}'")
 
@@ -967,8 +1015,108 @@ class Checker:
             if reach(name, {name}):
                 self.err("E132", self.p.record_lines.get(name, 1), f"type {name} contains itself")
 
+    def check_enums(self):
+        """v1.6 (E138): an enum has at least two variants and its name is not used for anything else."""
+        for name, vs in self.p.enums.items():
+            line = self.p.enum_lines.get(name, 1)
+            if len(vs) < 2:
+                self.err("E138", line, f"enum {name} needs at least two variants (a single answer is not a choice)")
+            if name in TYPES or name in self.p.records or name in self.p.agents or name in self.p.flows \
+                    or name in ("Result", "Option", "uncertain"):
+                self.err("E138", line, f"enum '{name}' has the same name as a type, agent or flow")
+            for v in vs:
+                if v in self.p.agents:
+                    self.err("E138", line, f"enum {name}: variant '{v}' has the same name as an agent")
+
+    def bind(self, name, line, t, env, mutable=None):
+        """Bind a flow variable; `let` names cannot be assigned again unless declared `let mut` (E141)."""
+        if name in self.p.enums:
+            self.err("E138", line, f"'{name}' is the name of an enum; choose another variable name")
+        if mutable is None:                                     # plain `x = …`
+            if self.lets.get(name) is False:
+                self.err("E141", line, f"'{name}' was bound with `let`, so it cannot change; declare it "
+                                       f"`let mut {name} = …`, or bind a new value with `let {name} = …`")
+            elif self.lets.get(name) is True and name in env and "any" not in (t, env[name]) and t != env[name]:
+                self.err("E141", line, f"'{name}' is {env[name]}; a `let mut` variable keeps its type, "
+                                       f"but this gives it {t}")
+        else:                                                   # `let` / `let mut`: a new binding (may shadow)
+            self.lets[name] = mutable
+        env[name] = t
+
+    def check_match(self, subj, t, arms, env, line):
+        """v1.6 `match` (E139): the value must be a Result, an Option or an enum, every case must be handled
+        (or `_` given), no case may repeat, and nothing may follow `_`."""
+        w, inner = wrap_of(t), inner_of(t)
+        enum = base_type(t) if base_type(t) in self.p.enums else None
+        shown = str(subj.children[0]) if isinstance(subj, Tree) and subj.data in ("var", "attr") else "this value"
+        if w == "result":
+            needed = ["Ok", "Err"]
+        elif w == "option":
+            needed = ["Some", "None"]
+        elif enum:
+            needed = list(self.p.enums[enum])
+        else:
+            needed = None
+            if t != "any":
+                self.err("E139", line, f"`match` needs a Result, an Option or an enum, but '{shown}' is {t}")
+        cases = (f"Ok(v), Err(e)" if w == "result" else "Some(v), None" if w == "option" else
+                 ", ".join(needed) if needed else "")
+        seen, wild = set(), False
+        for arm in arms:
+            pat, *body = [c for c in arm.children if c is not None and not isinstance(c, Token)]
+            aline = _line(arm) or line
+            if wild:
+                self.err("E139", aline, "this case can never run: `_` above it already matches everything")
+            tag, bound = None, None
+            if pat.data == "pat_ctor":
+                ctor, b = str(pat.children[0]), str(pat.children[1])
+                if (w == "result" and ctor in ("Ok", "Err")) or (w == "option" and ctor == "Some"):
+                    tag, bound = ctor, (b, "text" if ctor == "Err" else inner)
+                elif needed is not None:
+                    self.err("E139", aline, f"`{ctor}(…)` does not fit {t} (its cases are {cases})")
+                else:
+                    bound = (b, "any")
+            else:
+                name = str(pat.children[0])
+                if name == "_":
+                    wild, tag = True, "_"
+                elif w == "option" and name == "None":
+                    tag = "None"
+                elif enum:
+                    owner, _, vname = name.rpartition(".")
+                    if owner and owner != enum:
+                        self.err("E139", aline, f"'{name}' is not a case of {enum} (its cases are {cases})")
+                    elif vname not in self.p.enums[enum]:
+                        self.err("E139", aline, f"{enum} has no variant '{vname}' (its cases are {cases})")
+                    else:
+                        tag = vname
+                elif needed is not None:
+                    self.err("E139", aline, f"`{name}` does not fit {t} (its cases are {cases})")
+            if tag and tag != "_":
+                if tag in seen:
+                    self.err("E139", aline, f"the case {tag} is handled twice")
+                seen.add(tag)
+            inner_env = dict(env)
+            saved = dict(self.lets)
+            if bound:
+                inner_env[bound[0]] = bound[1]
+                self.lets[bound[0]] = False                   # a pattern binding is immutable
+            self.check_block(body, inner_env)
+            if bound:                                         # the binding ends with its arm
+                self.lets.pop(bound[0], None)
+                if bound[0] in saved:
+                    self.lets[bound[0]] = saved[bound[0]]
+            for k, v in inner_env.items():                    # names bound inside an arm stay visible after it
+                if k not in env and (not bound or k != bound[0]):
+                    env[k] = v
+        if needed is not None and not wild:
+            missing = [n for n in needed if n not in seen]
+            if missing:
+                self.err("E139", line, f"`match` on {t} does not handle {', '.join(missing)}: add a case for each, "
+                                       f"or `_ => {{ … }}`")
+
     def check_agent(self, a: Agent):
-        self.check_type(a.returns, a.line)
+        self.check_type(a.returns, a.line, answer=True)
         names = set()
         for prm in a.params:
             self.check_type(prm.type, prm.line)
@@ -1078,9 +1226,17 @@ class Checker:
                 if len(calls) != len(names):
                     self.err("E113", line, f"{len(names)} names but par block has {len(calls)} agents")
                 for n, c in zip(names, calls):
-                    env[n] = self.call_type(c, env)
+                    self.bind(n, line, self.call_type(c, env), env)
             else:
-                env[names[0]] = t
+                self.bind(names[0], line, t, env)
+        elif s.data == "let_stmt":                            # v1.6: let [mut] name = expr
+            mut, name, expr = s.children
+            if isinstance(expr, Tree) and expr.data == "par_block" and len(expr.children) > 1:
+                pass                                          # a list of results, like `x = par { … }`
+            self.bind(str(name), line, self.expr_type(expr, env), env, mutable=mut is not None)
+        elif s.data == "match_stmt":                          # v1.6: exhaustive match
+            subj, *arms = s.children
+            self.check_match(subj, self.expr_type(subj, env), arms, env, line)
         elif s.data == "if_stmt":
             cond, *rest = s.children
             self.check_condition(cond, env)
@@ -1121,6 +1277,9 @@ class Checker:
                     self.err("E103", _line(cond), f"undefined variable '{var}'")
                 elif var in getattr(self, "inputs", set()):
                     self.err("E118", _line(cond), f"'{var}' is a flow input, not an agent result — it has no confidence")
+                elif wrap_of(env[var]):
+                    self.err("E140", _line(cond), f"'{var}' is {env[var]}: unwrap it with `match` or `?` before "
+                                                  f"reading .confidence")
                 continue
             t = self.expr_type(side, env)
             if base_type(t) not in ("score", "number", "bool", "any"):
@@ -1141,10 +1300,18 @@ class Checker:
             return self.call_type(e, env)
         if e.data == "attr":                                  # x.confidence, or a field of a typed message
             path = str(e.children[0]).split(".")
+            if path[0] in self.p.enums and path[0] not in env:   # v1.6: Verdict.Approve
+                if len(path) != 2 or path[1] not in self.p.enums[path[0]]:
+                    self.err("E139", _line(e), f"'{'.'.join(path)}': {path[0]} has no such variant "
+                                               f"(variants: {', '.join(self.p.enums[path[0]])})")
+                return path[0]
             if path[0] not in env:
                 self.err("E103", _line(e), f"undefined variable '{path[0]}'")
                 return "any"
             if path[1:] == ["confidence"]:
+                if wrap_of(env[path[0]]):
+                    self.err("E140", _line(e), f"'{path[0]}' is {env[path[0]]}: unwrap it with `match` or `?` "
+                                               f"before reading .confidence")
                 return "number"
             t = base_type(env[path[0]])
             for f in path[1:]:
@@ -1169,6 +1336,22 @@ class Checker:
                 self.err("E103", _line(e.children[0]), f"undefined variable '{n}'")
                 return "any"
             return env[n]
+        if e.data == "try_expr":                              # v1.6: value? — unwrap, or stop the flow
+            inner = e.children[0]
+            if isinstance(inner, Token):
+                n = str(inner)
+                if n not in env:
+                    self.err("E103", inner.line, f"undefined variable '{n}'")
+                    return "any"
+                t, what = env[n], f"'{n}'"
+            else:
+                t, what = self.call_type(inner, env), f"{inner.children[0]}(…)"
+            if t == "any":
+                return "any"
+            if not wrap_of(t):
+                self.err("E140", _line(e), f"`?` unwraps a Result or an Option, but {what} is {t}")
+                return t
+            return inner_of(t)
         if e.data == "par_block":
             for c in e.children:
                 self.call_type(c, env)
@@ -1221,6 +1404,9 @@ class Checker:
             self.err("E135", line, "consensus agents must answer the same kind of value, got "
                                    + ", ".join(f"{a} -> {t}" for a, t in zip(names, types)))
         kind = known[0] if known else "any"
+        if wrap_of(kind):
+            self.err("E135", line, f"consensus compares answers, so the agents cannot answer {kind}; have them "
+                                   f"answer {inner_of(kind)}")
         if within is not None:
             if kind not in ("score", "number", "any"):
                 self.err("E135", line, f"`within` sets how close numeric answers must be; these agents answer {kind}")
@@ -1267,7 +1453,8 @@ class Checker:
                 (pnames[i] if i < len(pnames) else None)
             if pname in ptypes and not arg_compatible(ptypes[pname], t, self.p.records):   # v0.7: argument types
                 self.err("E131", line, f"{name}: argument '{pname}' expects {ptypes[pname]}, but gets {t}"
-                         + (" (a text value cannot become a number; pass a score from an agent)" if
+                         + (" (unwrap it first with `match` or `?`)" if wrap_of(t) else
+                            " (a text value cannot become a number; pass a score from an agent)" if
                             base_of(ptypes[pname]) == "score" else ""))
         return ag.returns
 
@@ -1283,6 +1470,8 @@ def arg_compatible(param: str, arg: str, records=()) -> bool:
     p, a = base_of(param), base_of(arg)
     if p == a or a == "any":
         return True
+    if wrap_of(p) or wrap_of(a):     # v1.6: a Result or Option is unwrapped before it is passed on
+        return False
     if "image" in (p, a):            # v1.5: an image goes only where an image is declared, and only images do
         return False
     if p == "text":
@@ -1297,9 +1486,15 @@ def pyname(name: str) -> str:
     """Agent names may be dotted after `use … as x`; make them valid Python names."""
     return name.replace(".", "__")
 
+def uses_try(stmts) -> bool:
+    """Does a flow body use `?` anywhere (v1.6)?"""
+    return any(isinstance(s, Tree) and any(True for _ in s.find_data("try_expr")) for s in stmts)
+
+
 class CodeGen:
     def __init__(self, prog: Program, src_name: str):
         self.p, self.src, self.out = prog, src_name, []
+        self.k = 0                       # v1.6: counter for `match` temporaries
 
     def w(self, line="", ind=0):
         self.out.append("    " * ind + line)
@@ -1324,6 +1519,8 @@ class CodeGen:
                 self.w(f"rt.tool({t!r})")
         if p.records:                    # v1.0: typed messages are validated at run time too
             self.w(f"rt.types({p.records!r})")
+        if p.enums:                      # v1.6: an agent that returns an enum may only answer one of its variants
+            self.w(f"rt.enums({p.enums!r})")
         for o in p.ontologies.values():  # v1.3: the context layer travels inside the program
             self.w(f"rt.register_ontology({o['name']!r}, {json.dumps(_onto_payload(o))!r})")
         if p.untrusted or p.risk or p.disclosure:
@@ -1333,7 +1530,9 @@ class CodeGen:
         for a in p.agents.values():
             params = [(x.name, x.type, x.default) for x in a.params]
             self.w(f"{pyname(a.name)} = rt.agent(AgentSpec(")
-            self.w(f"name={a.name!r}, params={params!r}, returns={a.returns!r},", 1)
+            wrap = wrap_of(a.returns)    # v1.6: Result<T> / Option<T> — the backend answers T, the runtime wraps it
+            self.w(f"name={a.name!r}, params={params!r}, returns={inner_of(a.returns)!r},"
+                   + (f" wrap={wrap!r}," if wrap else ""), 1)
             self.w(f"role={a.role!r},", 1)
             self.w(f"goal={a.goal!r},", 1)
             self.w(f"uses={a.uses!r}, model={a.model!r}, policy={a.policy!r}))", 1)
@@ -1345,7 +1544,13 @@ class CodeGen:
                 spec = ", ".join(f"({x.name!r}, {x.type!r}, {x.name})" for x in f.params)
                 self.w(f"{args}{',' if len(f.params) == 1 else ''} = rt.typed_inputs({f.name!r}, [{spec}])", 1)
             self.w(f"rt.begin_flow({f.name!r}, {{{', '.join(f'{x.name!r}: {x.name}' for x in f.params)}}})", 1)
-            self.block(f.body, 1)
+            if uses_try(f.body):          # v1.6: `?` on an Err or None stops the flow and reports why
+                self.w("try:", 1)
+                self.block(f.body, 2)
+                self.w("except rt.EarlyExit as _stop:", 1)
+                self.w("rt.stopped(_stop)", 2)
+            else:
+                self.block(f.body, 1)
             self.w("return rt.end_flow()", 1)
             self.w()
         if p.flows:                     # `algo run --flow NAME` picks the flow through ALGO_FLOW
@@ -1386,6 +1591,26 @@ class CodeGen:
             self.w(f"rt.emit({', '.join(self.expr(e) for e in s.children)})", ind)
         elif s.data == "expr_stmt":
             self.w(self.expr(s.children[0]), ind)
+        elif s.data == "let_stmt":                           # v1.6: immutability is checked by the compiler
+            _mut, name, expr = s.children
+            self.w(f"{name} = {self.expr(expr)}", ind)
+        elif s.data == "match_stmt":                         # v1.6: exhaustive match → an if/elif chain on the tag
+            subj, *arms = s.children
+            self.k += 1
+            m = f"_m{self.k}"
+            self.w(f"{m} = {self.expr(subj)}", ind)
+            first = True
+            for arm in arms:
+                tag, bound, body = match_arm_parts(arm)
+                if tag == "_":
+                    self.w("else:" if not first else "if True:", ind)
+                else:
+                    self.w(f"{'if' if first else 'elif'} rt.tag({m}) == {tag!r}:", ind)
+                if bound:
+                    self.w(f"{bound} = rt.payload({m})", ind + 1)
+                if body or not bound:
+                    self.block(body, ind + 1)
+                first = False
 
     def cond(self, c):
         if c.data == "or_cond":
@@ -1417,8 +1642,13 @@ class CodeGen:
         if e.data == "var":
             n = str(e.children[0])
             return {"true": "True", "false": "False"}.get(n, n)
+        if e.data == "try_expr":                 # v1.6: value? — the payload, or stop the flow
+            inner = e.children[0]
+            return f"rt.try_({inner if isinstance(inner, Token) else self.expr(inner)})"
         if e.data == "attr":                     # x.confidence, or v1.0 fields of a typed message
             var, *path = str(e.children[0]).split(".")
+            if var in self.p.enums and len(path) == 1:   # v1.6: Verdict.Approve is the text "Approve"
+                return repr(path[0])
             if path == ["confidence"]:
                 return f"rt.conf({var})"
             return f"rt.field({var}, {path!r})"
@@ -1442,6 +1672,15 @@ class CodeGen:
         if e.data == "false":
             return "False"
         raise ValueError(e.data)
+
+
+def match_arm_parts(arm):
+    """A `match` arm → (tag, bound name or None, body statements). Tags: Ok, Err, Some, None, a variant, or _."""
+    pat, *body = [c for c in arm.children if c is not None and not isinstance(c, Token)]
+    if pat.data == "pat_ctor":
+        return str(pat.children[0]), str(pat.children[1]), body
+    name = str(pat.children[0])
+    return name.rpartition(".")[2], None, body
 
 
 def split_ifs(tree: Tree, src: str):
@@ -1517,6 +1756,8 @@ def flow_graph(prog: Program, flow: str = "main"):
         return f"{text(l)} {op} {text(r)}"
 
     def text(e):
+        if e.data == "try_expr":
+            return f"{text(e.children[0]) if isinstance(e.children[0], Tree) else e.children[0]}?"
         if e.data == "attr":
             return str(e.children[0])
         if e.data == "var":
@@ -1535,9 +1776,28 @@ def flow_graph(prog: Program, flow: str = "main"):
             src[n] = (src.get(n, []) + ids) if merge else ids
 
         for s in stmts:
+            if s.data == "let_stmt":                         # v1.6: drawn like an assignment
+                s = Tree("assign", [Tree("single_target", [s.children[1]]), s.children[2]], s.meta)
+            if s.data == "match_stmt":                       # v1.6: drawn like a decision with one branch per case
+                subj = s.children[0]
+                cid = new(f"match {text(subj)}", "cond", "decision")
+                if isinstance(subj, Tree) and subj.data == "call":
+                    nid = new(str(subj.children[0]), kind, "matched")
+                    link(vars_in(subj), nid)
+                    edges.append((nid, cid, False))
+                link(vars_in(subj), cid)
+                for arm in s.children[1:]:
+                    tag, bound, body = match_arm_parts(arm)
+                    if bound:
+                        src[bound] = [cid]
+                    walk(body, "branch", cid, merge=True)
+                continue
             if s.data == "assign":
                 target, expr = s.children
                 names = [str(n) for n in target.children]
+                if expr.data == "try_expr":                  # v1.6: x = Agent(…)? is drawn as the call
+                    expr = expr.children[0] if isinstance(expr.children[0], Tree) else \
+                        Tree("var", [expr.children[0]], expr.meta)
                 if expr.data == "call":
                     nid = new(str(expr.children[0]), kind, f"→ {', '.join(names)}")
                     link(vars_in(expr), nid)
@@ -1686,6 +1946,11 @@ def load_program(src, name, base_dir: Path, stack=(), file_label=None, library=F
                 diags.append(Diag("E132", line, f"type '{tname}' is defined differently in {shown}", file_label))
             prog.records.setdefault(tname, rec)
             prog.record_lines.setdefault(tname, 1)
+        for ename, vs in sub.enums.items():                # v1.6: enums travel with their agents
+            if ename in prog.enums and prog.enums[ename] != vs:
+                diags.append(Diag("E138", line, f"enum '{ename}' is defined differently in {shown}", file_label))
+            prog.enums.setdefault(ename, vs)
+            prog.enum_lines.setdefault(ename, 1)
         for a in sub.agents.values():
             new_name = f"{alias}.{a.name}" if alias else a.name
             if new_name in prog.agents:

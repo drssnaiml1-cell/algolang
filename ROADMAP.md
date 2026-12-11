@@ -307,6 +307,9 @@ Runnable example: [`examples/v15`](examples/v15); tests: `tests/test_v15.py`.
 
 Ideas for the next releases, to be planned one at a time as before:
 
+- **v1.6 Rust-style types (in development):** `enum`, `Result<T>`, `Option<T>`, exhaustive `match`, the `?` operator
+  and `let` / `let mut`, checked by E138–E141 (see the README, section 9). Next steps: enum fields in typed
+  messages, enum variants that carry data (`Escalate(reason: text)`), and `let` made the default in a strict mode.
 - **AlgoVision™ next:** visual counterfactual fairness (the same scene with a different person), on-device face and
   licence-plate masking, and document images (OCR text fenced as untrusted).
 - **AlgoVM everywhere:** a JavaScript AlgoVM for the browser and edge devices, reading the same AlgoIR.

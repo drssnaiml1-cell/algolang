@@ -935,6 +935,48 @@ flow main(topic: text) {
 
 **Types:** `text`, `score` (0–1), `list`, `json`, `bool`. Every agent call returns its value together with a confidence and provenance.
 
+### Rust-style types and control flow (v1.6, in development)
+
+Five ideas from Rust that suit agents: a fixed set of answers, failure as a value, "no answer" as an answer,
+exhaustive `match`, and bindings that do not change by accident. All of them are checked by the compiler and enforced
+by the runtime, on both engines (generated Python and the AlgoVM). Programs that do not use them are unchanged.
+
+```algo
+enum Verdict { Approve, Reject, Investigate }      // Decide may only answer one of these
+
+agent Extract(claim: text) -> Result<text> { … }    // Ok(facts), or Err(reason) if the call fails
+agent PolicyNumber(claim: text) -> Option<text> { … }   // Some(number), or None: no guessing
+agent Decide(facts: text) -> Verdict { … }
+
+flow main(claim: text) {
+    let facts = Extract(claim)?              // Err stops the flow here and reports why
+    let mut note = "no policy number quoted" // `let` cannot change; `let mut` can
+    match PolicyNumber(claim) {
+        Some(n) => { note = n }
+        None    => { }
+    }
+    match Decide(facts) {                    // leave out a case and the compiler refuses (E139)
+        Approve     => { emit Letter(Verdict.Approve, facts), note }
+        Reject      => { emit Letter(Verdict.Reject, facts), note }
+        Investigate => { emit "Sent to the fraud team", note }
+    }
+}
+```
+
+| Feature | What it means for an agent | Checked by |
+|---|---|---|
+| `enum Name { A, B, C }` | The agent must answer exactly one variant. Live models are told the variants; any other answer is retried, then refused. `Verdict.Approve` is a value you can pass to another agent. | E138, runtime |
+| `-> Result<T>` | A failed call (over budget, timed out, invalid answer, blocked by policy) becomes `Err(reason)` instead of ending the run. The failure is still in the audit log. | E140 |
+| `-> Option<T>` | The model may say there is no answer, and that becomes `None` rather than a made-up value. | E140 |
+| `match v { … }` | Works on an enum, a `Result` (`Ok(v)`, `Err(e)`) or an `Option` (`Some(v)`, `None`). Every case must be handled, or `_` given; `Ok(v)` keeps the answer's `.confidence`. | E139 |
+| `x = Agent(…)?` | `Ok` / `Some` gives the value; `Err` / `None` stops the flow, emits the error, records a `stopped` line in the audit chain, and the run reports status `stopped`. | E140 |
+| `let` / `let mut` | A `let` binding cannot be assigned again; `let mut` can, but keeps its type. A new `let` shadows the old one. Plain `x = …` works as before. | E141 |
+
+A `Result` or `Option` must be unwrapped (with `match` or `?`) before it is compared, passed to another agent or
+asked for its `.confidence`. Try it in the [playground](https://drssnaiml1-cell.github.io/algolang/playground.html):
+*Rust-style: enum, Result, Option, match* and *Missing case*. Full example:
+[`examples/rust_style.algo`](examples/rust_style.algo).
+
 ### Compile-time checks
 
 | Code | Rule |
@@ -977,6 +1019,10 @@ flow main(topic: text) {
 | E135 | Consensus error (v1.2): a quorum that is not a true majority, agents that are not independent or answer different kinds of value, or a `within` that does not suit them |
 | E136 | Ontology error (v1.3; v1.4 adds passwords in source): a term without a valid column, a measure that does not aggregate or would change data, one word naming two terms, columns or joins missing from the data source, `grounded in` an unknown ontology, or a high-risk program grounded in uncertified terms |
 | E137 | Vision error (v1.5 AlgoVision™): an agent returning `image`, an image field in a typed message, `uncertain<image>` or an image parameter with a default, `explain with regions` without an image parameter, more image parameters than `budget images` (1–20), a contract that reads an image, image perturbations without an image input, `expect regions` without a region-explaining agent, and in a high-risk program an image agent without `strip metadata` or a reviewed one without `explain with regions` |
+| E138 | Enum error (v1.6): an enum defined twice or with fewer than two variants, a variant listed twice or named `Ok`, `Err`, `Some`, `None` or `_`, an enum with the name of a type, agent or flow, an enum field in a typed message, or a variable named like an enum |
+| E139 | Match error (v1.6): a case not handled (add it, or `_`), an unknown variant, a case handled twice, a pattern that does not fit the value (`Some` on a `Result`), a case after `_`, or `match` on a value that is not an enum, `Result` or `Option` |
+| E140 | `Result` / `Option` misuse (v1.6): `?` on a plain value, a `Result` or `Option` as an input or nested in another, or `.confidence` read before unwrapping |
+| E141 | Immutable binding (v1.6): assigning again to a `let` name or a `match` binding, or giving a `let mut` name a value of another type |
 
 Errors from imported modules are reported with the file name, and the org config is enforced at compile time: a forbidden attribute or an ungranted tool is an error before anything runs.
 

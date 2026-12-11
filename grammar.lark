@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────
-//  AlgoLang v0.4 grammar  —  AlgoProfessor AI R&D Solutions
+//  AlgoLang grammar (v0.4 core, extended to v1.6)  —  AlgoProfessor AI R&D Solutions
 //  Core rule: there are no functions. Every unit of work is an
 //  `agent`; a `flow` only orchestrates agents.
 // ─────────────────────────────────────────────────────────────
@@ -18,6 +18,7 @@ start: item*
      | risk_decl
      | disclose_decl
      | type_decl
+     | enum_decl
      | ontology_decl
 
 // use "shared/agents.algo"           import another file's models, tools and agents
@@ -51,6 +52,10 @@ param: NAME ":" type ["=" literal]
 type_decl: "type" NAME "{" field_decl ("," field_decl)* [","] "}"
 field_decl: NAME ":" NAME
 
+// v1.6 Rust-style: a closed set of answers.   enum Verdict { Approve, Reject, Review }
+// An agent that returns Verdict may only answer one of its variants; `match` must handle every one.
+enum_decl: "enum" NAME "{" NAME ("," NAME)* [","] "}"
+
 // v1.3 ontology as code: a governed context layer for data agents (concept: NVIDIA Auto Ontology)
 // ontology Retail from "retail.db" {
 //     term Revenue "Net sales value" { synonyms "sales"  column order_lines.amount
@@ -68,6 +73,8 @@ ontology_decl: "ontology" NAME ["from" STRING] "{" onto_item* "}"
 // text | score | list | json | bool | number | image (v1.5, parameters only) | a declared type — or uncertain<score>: sampled, carries its confidence
 ?type: NAME
      | "uncertain" "<" NAME ">"          -> uncertain_type
+     | "Result" "<" type ">"             -> result_type     // v1.6: Ok(value) or Err(reason) — a failure is a value
+     | "Option" "<" type ">"             -> option_type     // v1.6: Some(value) or None — "no answer" is allowed
 
 ?agent_clause: "role" STRING            -> role
              | "goal" STRING            -> goal
@@ -103,9 +110,18 @@ ontology_decl: "ontology" NAME ["from" STRING] "{" onto_item* "}"
 flow_decl: "flow" NAME "(" [params] ")" "{" stmt* "}"
 
 ?stmt: target "=" expr                                   -> assign
+     | "let" [MUT] NAME "=" expr                         -> let_stmt     // v1.6: immutable unless `let mut`
+     | "match" expr "{" match_arm+ "}"                   -> match_stmt   // v1.6: every case handled, or E139
      | "if" condition "{" stmt* "}" ["else" "{" stmt* "}"]    -> if_stmt
      | "emit" expr ("," expr)*                           -> emit
      | call                                              -> expr_stmt
+
+MUT: "mut"
+
+// Ok(v) => { … }   Err(e) => { … }   Some(x) => { … }   None => { … }   Approve => { … }   _ => { … }
+match_arm: pattern "=>" "{" stmt* "}" [","]
+?pattern: NAME "(" NAME ")"          -> pat_ctor       // Ok(v) · Err(e) · Some(x)
+        | (NAME | DOTTED)            -> pat_name       // None · _ · an enum variant (Approve or Verdict.Approve)
 
 target: NAME                         -> single_target
       | "[" NAME ("," NAME)* "]"     -> multi_target
@@ -114,11 +130,15 @@ target: NAME                         -> single_target
      | par_block
      | par_for
      | consensus_block
+     | try_expr
      | NAME                          -> var
      | DOTTED                        -> attr        // r.confidence, or a field of a typed message: claim.amount
      | literal
 
 call: (NAME | DOTTED) "(" [args] ")"
+
+// v1.6: x = Fetch(url)?   on Err (or None) the flow stops here and reports why; on Ok it is the value
+try_expr: (call | NAME) "?"
 args: arg ("," arg)*
 ?arg: kwarg | expr
 kwarg: NAME "=" expr

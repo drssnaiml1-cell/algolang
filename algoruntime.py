@@ -58,6 +58,61 @@ class ReplayMiss(Exception):
     """Replay found an agent call whose inputs are not in the recorded trace (the program changed)."""
 
 
+# ═══════════════════════════════ v1.6: Rust-style values ═══════════════════════════════
+class NoAnswer(Exception):
+    """An Option<T> agent answered that there is no answer (it becomes None, not a failure)."""
+
+
+class Outcome:
+    """What a Result<T> or Option<T> agent returns: Ok(result) | Err(reason) | Some(result) | None."""
+    __slots__ = ("tag", "payload", "agent")
+
+    def __init__(self, tag, payload=None, agent=""):
+        self.tag, self.payload, self.agent = tag, payload, agent
+
+    def __str__(self):
+        if self.tag in ("Ok", "Some"):
+            return str(self.payload)
+        return f"Err: {self.payload}" if self.tag == "Err" else "None"
+
+    def __repr__(self):
+        return f"{self.tag}({self.payload!r})" if self.tag != "None" else "None"
+
+
+class EarlyExit(Exception):
+    """`x = Agent(…)?` met an Err or a None: the flow stops here (v1.6)."""
+
+    def __init__(self, outcome):
+        self.outcome = outcome
+        super().__init__(str(outcome))
+
+
+def check_variant(value, name, variants):
+    """An enum answer must be exactly one of its variants (case and surrounding quotes/spaces are forgiven)."""
+    v = str(value).strip().strip(" \"'.\t\n")
+    for x in variants:
+        if v.lower() == x.lower() or v.lower() == f"{name}.{x}".lower():
+            return x
+    raise MessageTypeError(f"{name}: expected one of {', '.join(variants)}, got {str(value)[:40]!r}")
+
+
+NONE_WORDS = {"", "none", "null", "n/a", "no answer"}
+
+
+def answer_format(spec):
+    """What a live model is asked to reply with, for every kind of declared answer."""
+    if spec.variants:                                     # v1.6: an enum
+        fmt = (f'Reply as JSON: {{"value": one of {" | ".join(json.dumps(v) for v in spec.variants)}, '
+               f'"confidence": <0-1>}}')
+    elif spec.schema:
+        fmt = record_format(spec.returns, spec.schema)
+    else:
+        fmt = ClaudeBackend.FORMATS.get(base_type(spec.returns), ClaudeBackend.FORMATS["text"])
+    if spec.wrap == "option":                             # v1.6: "no answer" is allowed, and is not a guess
+        fmt += '. If there is no answer, reply {"value": null, "confidence": <0-1>} instead of guessing'
+    return fmt
+
+
 @dataclass
 class AgentSpec:
     name: str
@@ -69,6 +124,8 @@ class AgentSpec:
     model: str | None = None
     policy: dict = field(default_factory=dict)
     schema: dict | None = None        # v1.0: fields of a typed message this agent returns
+    wrap: str | None = None           # v1.6: "result" (Ok/Err) or "option" (Some/None) around `returns`
+    variants: list | None = None      # v1.6: the variants of the enum this agent returns
 
 
 @dataclass
@@ -699,7 +756,12 @@ class MockBackend:
         if canon:                                    # an ideal model answers the meaning, not the wording
             short = f"answer {seed % 100000:05d}"
         returns = base_type(spec.returns)
-        if spec.schema is not None:                                  # v1.0: a typed message
+        if spec.wrap == "option" and seed % 4 == 0:                  # v1.6: sometimes there is no answer
+            val = None
+        elif spec.variants:                                          # v1.6: one of the enum's variants
+            val = spec.variants[(seed // 13 + sample) % len(spec.variants)] if sample and seed % 5 == 0 else \
+                spec.variants[seed // 13 % len(spec.variants)]
+        elif spec.schema is not None:                                # v1.0: a typed message
             val = mock_record(returns, spec.schema, seed, short)
         elif returns == "number":
             val = 100 + seed // 11 % 9900
@@ -800,7 +862,7 @@ class ClaudeBackend:
                                                          "data": im.b64()}}]
             content.append({"type": "text", "text": prompt})
         messages = [{"role": "user", "content": content}]
-        fmt = record_format(spec.returns, spec.schema) if spec.schema else self.FORMATS[base_type(spec.returns)]
+        fmt = answer_format(spec)
         system = f"You are {spec.role or spec.name}. {fmt}. Output JSON only."
         if spec.policy.get("explain"):
             system += (' Also include "reasons": [short strings explaining the decision]'
@@ -875,7 +937,7 @@ class LocalBackend:
             if out is not None:
                 tool_calls.append({"tool": t, "chars": len(out), "text": out[:4000]})
                 context.append(f"[{t}]\n{out[:4000]}")
-        fmt = record_format(spec.returns, spec.schema) if spec.schema else ClaudeBackend.FORMATS[base_type(spec.returns)]
+        fmt = answer_format(spec)
         system = f"You are {spec.role or spec.name}. {fmt}. Output JSON only."
         if spec.policy.get("explain"):
             system += (' Also include "reasons": [short strings]'
@@ -1293,6 +1355,44 @@ class Runtime:
         """v1.0: declared message types; agents returning one are validated against it."""
         self.records = dict(records)
 
+    # v1.6 Rust-style ------------------------------------------------
+    EarlyExit = EarlyExit
+
+    def enums(self, defs):
+        """v1.6: declared enums; an agent that returns one may only answer one of its variants."""
+        self.enum_defs = {k: list(v) for k, v in defs.items()}
+
+    @staticmethod
+    def tag(x):
+        """The case a `match` arm compares: Ok, Err, Some, None, or an enum variant."""
+        if isinstance(x, Outcome):
+            return x.tag
+        return str(Runtime.value(x))
+
+    @staticmethod
+    def payload(x):
+        """Ok(v) / Some(v) → v (the agent's result, with its confidence); Err(e) → the reason."""
+        return x.payload if isinstance(x, Outcome) else x
+
+    def try_(self, x):
+        """`x?`: the value inside Ok / Some, or stop the flow (EarlyExit) on Err / None."""
+        if isinstance(x, Outcome):
+            if x.tag in ("Ok", "Some"):
+                return x.payload
+            raise EarlyExit(x)
+        return x
+
+    def stopped(self, stop):
+        """A `?` stopped the flow: say where and why, emit the Err, and record it in the audit log."""
+        o = stop.outcome
+        reason = o.payload if o.tag == "Err" else f"{o.agent or 'an agent'} had no answer"
+        with self.lock:
+            self.stats["stopped"] = self.stats.get("stopped", 0) + 1
+        self.flow_status = "stopped"
+        self._audit(dict(call="-", agent=o.agent or "-", status="stopped", reason=f"`?` on {o.tag}: {reason}"))
+        self._log(f"■ stopped by `?` at {o.agent or 'an agent'}: {reason}")
+        self.emitted.append(Outcome("Err", reason, o.agent))
+
     def field(self, x, path):
         """`claim.amount`: a field of a typed message (the confidence of the whole message is kept)."""
         v = self.value(x)
@@ -1314,10 +1414,29 @@ class Runtime:
         records = getattr(self, "records", {}) or {}
         if base_type(spec.returns) in records:
             spec.schema = records                     # v1.0: validated against its message type
+        enum_defs = getattr(self, "enum_defs", {}) or {}
+        if base_type(spec.returns) in enum_defs:
+            spec.variants = enum_defs[base_type(spec.returns)]      # v1.6: one of these, nothing else
         self.specs.append(spec)
 
         def call(**kwargs):
-            return rt._invoke(spec, kwargs)
+            if spec.wrap is None:
+                return rt._invoke(spec, kwargs)
+            try:                                      # v1.6: Result<T> / Option<T>
+                res = rt._invoke(spec, kwargs)
+            except NoAnswer:
+                rt._audit(dict(call="-", agent=spec.name, status="none", reason="the agent found no answer"))
+                if spec.wrap == "option":
+                    return Outcome("None", None, spec.name)
+                return Outcome("Err", "no answer", spec.name)
+            except ReplayMiss:
+                raise
+            except Exception as e:  # noqa — any failure of this call becomes a value the flow must handle
+                if spec.wrap == "option":
+                    raise
+                why = str(e) if isinstance(e, PolicyViolation) else f"{type(e).__name__}: {e}"
+                return Outcome("Err", why[:300], spec.name)
+            return Outcome("Ok" if spec.wrap == "result" else "Some", res, spec.name)
 
         call.__name__ = spec.name.replace(".", "__")
         call.spec = spec
@@ -1326,6 +1445,8 @@ class Runtime:
     # helpers --------------------------------------------------------
     @staticmethod
     def value(x):
+        if isinstance(x, Outcome):                    # v1.6: Ok(v)/Some(v) → v · Err(e) → "Err: e" · None → None
+            return Runtime.value(x.payload) if x.tag in ("Ok", "Some") else (None if x.tag == "None" else str(x))
         return x.value if isinstance(x, Result) else x
 
     @staticmethod
@@ -1339,6 +1460,8 @@ class Runtime:
     @staticmethod
     def conf(x):
         """`x.confidence` in a condition: an agent result's confidence (1.0 for plain values)."""
+        if isinstance(x, Outcome):
+            return Runtime.conf(x.payload) if x.tag in ("Ok", "Some") else 0.0
         return x.confidence if isinstance(x, Result) else 1.0
 
     def _log(self, msg):
@@ -1505,7 +1628,8 @@ class Runtime:
                     block(f"run cap {lim} {unit} reached", f"this run would exceed the organisation's cap ({lim} {unit})")
 
         use_cache = (self.cache_all or pol.get("cache")) and not (algotrust and algotrust.MOCK_CANONICAL[0])
-        ckey = Cache.key("v3", self.backend.name, model_id, spec.returns, spec.role, prompt, k) if use_cache else None
+        ckey = Cache.key("v3", self.backend.name, model_id, spec.returns + (f"/{spec.wrap}" if spec.wrap else ""),
+                         spec.role, prompt, k) if use_cache else None
         hit = self.cache.get(ckey) if use_cache else None
         tool_calls, cached, t_in, t_out, samples, quantum = [], False, 0, 0, None, []
         explanation, problems = None, []
@@ -1740,7 +1864,11 @@ class Runtime:
                             guard.setdefault("injections", []).extend(g_now["injections"])
                 extra = out[4] if len(out) > 4 else None
                 val, conf, tokens, tool_calls = out[:4]
-                if spec.schema is not None:                   # v1.0: the message must match its type
+                if spec.wrap == "option" and (val is None or (isinstance(val, str) and val.strip().lower() in NONE_WORDS)):
+                    raise NoAnswer(spec.name)                 # v1.6: "no answer" is an answer for Option<T>
+                if spec.variants:                             # v1.6: an enum answer must be one of its variants
+                    val = check_variant(val, base_type(spec.returns), spec.variants)
+                elif spec.schema is not None:                 # v1.0: the message must match its type
                     val = check_record(val, spec.returns, spec.schema)
                 dt = time.time() - t0
                 if pol.get("timeout_s") and dt > pol["timeout_s"]:
@@ -1752,7 +1880,7 @@ class Runtime:
                     t_out = int(tokens) - t_in
                 return dict(value=val, confidence=float(conf), t_in=t_in, t_out=t_out, tool_calls=list(tool_calls or []),
                             extra=extra, quantum=qctx["records"])
-            except (PolicyViolation, ReplayMiss):
+            except (PolicyViolation, ReplayMiss, NoAnswer):
                 raise
             except Exception as e:  # noqa
                 with self.lock:
@@ -1902,6 +2030,11 @@ class Runtime:
                     raise InputTypeError(str(e)) from None
             elif base_type(typ) == "image":
                 out.append(load_input_image(f"flow {flow}: input '{name}' must be", val, self.base_dirs()))
+            elif base_type(typ) in (getattr(self, "enum_defs", {}) or {}):     # v1.6: one of the enum's variants
+                try:
+                    out.append(check_variant(val, base_type(typ), self.enum_defs[base_type(typ)]))
+                except MessageTypeError as e:
+                    raise InputTypeError(f"flow {flow}: input '{name}': {e}") from None
             else:
                 out.append(coerce_input(flow, name, typ, val))
         return out
@@ -1957,7 +2090,7 @@ class Runtime:
 
     def end_flow(self):
         s = self.stats
-        self.write_trace()
+        self.write_trace(status=getattr(self, "flow_status", "ok"))
         self.apply_retention()
         if os.environ.get("ALGO_NOTEBOOK") == "1" or self.quiet:
             return [self.value(v) for v in self.emitted]
@@ -1972,6 +2105,7 @@ class Runtime:
         extra = f" · {s['cache_hits']} cached" if s["cache_hits"] else ""
         extra += f" · {s['tool_calls']} tool calls" if s["tool_calls"] else ""
         extra += f" · {s['contract_violations']} contract(s) broken" if s.get("contract_violations") else ""
+        extra += " · stopped by `?`" if s.get("stopped") else ""
         extra += (f" · {s['consensus']} consensus ({s.get('dissents', 0)} dissent"
                   f"{'s' if s.get('dissents', 0) != 1 else ''})") if s.get("consensus") else ""
         if s["cost_usd"] or s["energy_wh"]:
