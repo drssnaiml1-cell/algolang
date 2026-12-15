@@ -16,7 +16,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-0B1F3A" alt="License: Apache 2.0"></a>
   <a href="https://github.com/drssnaiml1-cell/algolang/releases/latest"><img src="https://img.shields.io/github/v/release/drssnaiml1-cell/algolang?label=version&color=C9A227" alt="Version"></a>
   <img src="https://img.shields.io/badge/python-%E2%89%A5%203.9-0B1F3A" alt="Python 3.9 or later">
-  <a href="https://github.com/drssnaiml1-cell/algolang/actions/workflows/ci.yml"><img src="https://github.com/drssnaiml1-cell/algolang/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/drssnaiml1-cell/algolang/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://github.com/drssnaiml1-cell/algolang/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <img src="https://img.shields.io/badge/runs%20on-Windows%20%C2%B7%20Linux%20%C2%B7%20macOS%20%C2%B7%20Colab-0B1F3A" alt="Runs on Windows, Linux, macOS and Colab">
   <a href="https://drssnaiml1-cell.github.io/algolang/"><img src="https://img.shields.io/badge/website-playground%20%C2%B7%20registry-C9A227" alt="Website"></a>
 </p>
