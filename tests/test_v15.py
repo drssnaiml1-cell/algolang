@@ -268,12 +268,24 @@ def test_example_evals_pass(tmp_path):
     assert out["cases"] == 2 and out["failed"] == 0 and all(c["passed"] for c in out["results"])
 
 
-def test_example_photos_are_reproducible(tmp_path):
-    sys.path.insert(0, str(V15))
+def test_example_photos_are_reproducible(tmp_path, monkeypatch):
+    real_compress = av.zlib.compress
+    monkeypatch.syspath_prepend(str(V15))
     import make_photos
+    assert make_photos.check() == []
+    # the same pixels compressed differently (as another zlib build does) are the same photo …
     make_photos.main(tmp_path)
-    for n in ("claim_photo.png", "clean_photo.png"):
-        assert (tmp_path / n).read_bytes() == (V15 / n).read_bytes()
+    claim = tmp_path / "claim_photo.png"
+    original = claim.read_bytes()
+    monkeypatch.setattr(av.zlib, "compress", lambda raw, level: real_compress(raw, 1))
+    make_photos.main(tmp_path)
+    assert claim.read_bytes() != original and make_photos.check(tmp_path) == []
+    # … but a changed pixel or changed metadata is not
+    monkeypatch.setattr(make_photos, "pixel", lambda x, y: (0, 0, 0))
+    assert make_photos.check() == ["claim_photo.png", "clean_photo.png"]
+    monkeypatch.undo()
+    claim.write_bytes((V15 / "clean_photo.png").read_bytes())
+    assert make_photos.check(tmp_path) == ["claim_photo.png"]
     assert av.strip(av.Image((V15 / "claim_photo.png").read_bytes())).data == (V15 / "clean_photo.png").read_bytes()
 
 

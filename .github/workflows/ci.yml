@@ -101,7 +101,7 @@ jobs:
         run: python -m pytest tests/test_v15.py -v
       - name: AlgoVision™ example (evals and red team)
         run: |
-          python examples/v15/make_photos.py /tmp/photos && cmp /tmp/photos/claim_photo.png examples/v15/claim_photo.png
+          python examples/v15/make_photos.py --check
           python algoc.py eval examples/v15/vehicle_damage.algo
           python algoc.py redteam examples/v15/vehicle_damage.algo --arg "claim=Rear door dented"
 
