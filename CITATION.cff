@@ -1,0 +1,32 @@
+cff-version: 1.2.0
+message: "If you use AlgoLang in your work, please cite the paper below."
+title: "AlgoLang: an agent-native programming language"
+type: software
+version: 1.5.0
+date-released: 2026-12-15
+license: Apache-2.0
+repository-code: "https://github.com/drssnaiml1-cell/algolang"
+url: "https://drssnaiml1-cell.github.io/algolang/"
+authors:
+  - family-names: Sanakkayala
+    given-names: Satyanarayana
+    email: ceo@algoprofessor.com
+    affiliation: "AlgoProfessor AI R&D Solutions, Hyderabad, India"
+    orcid: "https://orcid.org/0000-0001-8285-113X"
+preferred-citation:
+  type: article
+  title: "AlgoLang: A Language Without Functions and Its Exact Safety Checks for AI Agent Programs"
+  authors:
+    - family-names: Sanakkayala
+      given-names: Satyanarayana
+      affiliation: "AlgoProfessor AI R&D Solutions, Hyderabad, India"
+      orcid: "https://orcid.org/0000-0001-8285-113X"
+  journal: "International Journal of Computational Mathematical Ideas"
+  issn: 0974-8652
+  volume: 18
+  issue: 1
+  start: 202600180134
+  end: 202600180144
+  month: 12
+  year: 2026
+  url: "https://www.ijcmi.com"

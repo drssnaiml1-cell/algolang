@@ -41,6 +41,7 @@
   <a href="#call-for-enterprise-application-developers"><b>Call for developers</b></a> •
   <a href="#8-quantum-applications">Quantum AI</a> •
   <a href="docs/AlgoLang_Documentation_v1.4.pdf">Documentation</a> •
+  <a href="#research-paper-and-citation">Paper</a> •
   <a href="#13-roadmap-from-v01-to-v10-and-beyond">Roadmap</a> •
   <a href="#15-author-and-licence">License</a>
 </p>
@@ -1148,6 +1149,7 @@ tools/make_figures.py         regenerates every figure (CI checks they match the
 examples/v03/                 tour of v0.3: MCP demo server, uncertain<T>, budgets, eval
 examples/50-programs/          the 50 programs from "AlgoLang: 50 Sample Programs" + inputs.json
 docs/                         language manual (LaTeX + PDF) and AlgoLang_50_Sample_Programs.pdf
+docs/papers/                  research papers on AlgoLang; CITATION.cff has the citation
 enterprise-apps/              22 governed enterprise applications (incl. Algo Trading Desk, Quantum Optimization Lab, AlgoGraph™, the ten v0.5 domain apps and the v0.6 Quantum AI Lab)
 ROADMAP.md                    v0.4 Trustworthy AI, v0.5 domain applications, v0.6 Quantum AI, later releases
 examples/*.algo               source programs (bad_example.algo shows every error)
@@ -1163,6 +1165,28 @@ AlgoLang is designed by **Dr. S. Satyanarayana, Ph.D., PDF (AI)**, Founder, CEO 
 
 - 🌐 [www.algoprofessor.com](https://www.algoprofessor.com)
 - Contact: ceo@algoprofessor.com
+
+### Research paper and citation
+
+S. Sanakkayala, "AlgoLang: A Language Without Functions and Its Exact Safety Checks for AI Agent Programs", *International Journal of Computational Mathematical Ideas*, vol. 18, no. 1, pp. 202600180134–202600180144, December 2026. ISSN 0974-8652. **[Read the paper (PDF)](docs/papers/Sanakkayala_2026_AlgoLang_Exact_Safety_Checks_IJCMI_18-1.pdf)**
+
+The paper shows that a language with only agents and flows, and no functions, loops or recursion, allows exact answers to safety questions that are undecidable in ordinary languages. It studies AlgoLang 1.5.0 (commit `44a9fad`). The paper also reports gaps in AlgoLang 1.5.0, such as a confidence check written with `or` instead of `and` being accepted by the compiler, and proposes fixes. The AlgoLang Verifier and the holding gate it describes are supplied with the paper and are **not part of this repository or of the 1.5.0 release**.
+
+If you use AlgoLang in your work, please cite it:
+
+```bibtex
+@article{sanakkayala2026algolang,
+  author  = {Sanakkayala, Satyanarayana},
+  title   = {{AlgoLang}: A Language Without Functions and Its Exact Safety Checks for {AI} Agent Programs},
+  journal = {International Journal of Computational Mathematical Ideas},
+  volume  = {18},
+  number  = {1},
+  pages   = {202600180134--202600180144},
+  year    = {2026},
+  month   = dec,
+  issn    = {0974-8652}
+}
+```
 
 ### Licence
 

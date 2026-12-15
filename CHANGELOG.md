@@ -4,6 +4,10 @@ All notable changes to AlgoLang are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Added
+- **Research paper** on AlgoLang (IJCMI 18(1), December 2026) in `docs/papers/`, with `CITATION.cff` (GitHub's "Cite this
+  repository"), a README citation section and a website link.
+
 ### Fixed
 - CI: the AlgoVision™ example photos are compared by pixels and metadata, not compressed bytes, which differ between
   zlib builds (`examples/v15/make_photos.py --check`).
