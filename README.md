@@ -19,6 +19,7 @@
   <a href="https://github.com/drssnaiml1-cell/algolang/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://github.com/drssnaiml1-cell/algolang/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <img src="https://img.shields.io/badge/runs%20on-Windows%20%C2%B7%20Linux%20%C2%B7%20macOS%20%C2%B7%20Colab-0B1F3A" alt="Runs on Windows, Linux, macOS and Colab">
   <a href="https://drssnaiml1-cell.github.io/algolang/"><img src="https://img.shields.io/badge/website-playground%20%C2%B7%20registry-C9A227" alt="Website"></a>
+  <a href="docs/papers/Sanakkayala_2026_AlgoLang_Exact_Safety_Checks_IJCMI_18-1.pdf"><img src="https://img.shields.io/badge/paper-IJCMI%2018(1)%202026-C9A227" alt="Research paper: IJCMI 18(1), 2026"></a>
 </p>
 
 <p align="center">
@@ -42,7 +43,7 @@
   <a href="#8-quantum-applications">Quantum AI</a> •
   <a href="docs/AlgoLang_Documentation_v1.4.pdf">Documentation</a> •
   <a href="#research-paper-and-citation">Paper</a> •
-  <a href="#13-roadmap-from-v01-to-v10-and-beyond">Roadmap</a> •
+  <a href="#13-roadmap-from-v01-to-v15-and-beyond">Roadmap</a> •
   <a href="#15-author-and-licence">License</a>
 </p>
 
@@ -190,7 +191,7 @@ All contributions are released under the [Apache License 2.0](LICENSE) and follo
 12. [For developers](#12-for-developers)
 13. [Roadmap: from v0.1 to v1.5, and beyond](#13-roadmap-from-v01-to-v15-and-beyond)
 14. [Repository layout](#14-repository-layout)
-15. [Author and licence](#15-author-and-licence)
+15. [Author and licence](#15-author-and-licence), including the [research paper and citation](#research-paper-and-citation)
 
 ## 1. Objective
 
@@ -223,7 +224,7 @@ All contributions are released under the [Apache License 2.0](LICENSE) and follo
 - **The stricter rule wins.** When the organisation policy and a program's own policy differ, the stricter one applies.
 - **Hard rules are deterministic.** Limits that must never be broken are checked in code (`if limits contains "BREACH"`), not left to a model's judgement.
 - **Scores drive decisions, and their confidence is shown.** Every branch has a visible reason that can be recorded.
-- **People stay in the loop.** A low-confidence call goes to a human review queue instead of going out.
+- **People stay in the loop.** A low-confidence call is marked as escalated and added to a human review queue. The flow continues with the marked answer, so branch on its confidence, or check the result for escalations, before acting on it.
 - **One engine, many doors.** The command line, Studio, Prompt UI, SDK and language server all run the same compiler and runtime.
 
 ## 3. What's new in v1.5: AlgoVision™, trustworthy vision-language models
