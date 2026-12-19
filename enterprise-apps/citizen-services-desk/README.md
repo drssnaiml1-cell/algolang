@@ -25,45 +25,7 @@ Each figure is drawn from the program itself by `tools/make_figures.py`, so it a
 
 ## How the agents work together (`grievance_desk.algo`)
 
-```mermaid
-flowchart TD
-    n1(["grievance"])
-    n2["WardDesk"]
-    n3["gr.Urgency"]
-    n4{"if urgency > 0.7"}
-    n5["gr.PriorityCell"]
-    n6(["emit"])
-    n7["gr.Clarity"]
-    n8["gr.Department"]
-    n9(["emit"])
-    n10["gr.Clarity"]
-    n1 --> n2
-    n1 --> n3
-    n3 --> n4
-    n1 --> n5
-    n4 -.-> n5
-    n2 --> n6
-    n3 --> n6
-    n5 --> n6
-    n5 --> n7
-    n4 -.-> n7
-    n7 --> n6
-    n1 --> n8
-    n4 -.-> n8
-    n2 --> n9
-    n3 --> n9
-    n8 --> n9
-    n8 --> n10
-    n4 -.-> n10
-    n10 --> n9
-    classDef agent fill:#0b1f3a,color:#fff,stroke:#0b1f3a
-    classDef par fill:#0b1f3a,color:#fff,stroke:#c9a227,stroke-width:3px
-    classDef io fill:#f4ecd2,color:#0b1f3a,stroke:#c9a227
-    class n2,n3 agent
-    class n5,n7,n8,n10 agent
-    class n1 io
-    class n6,n9 io
-```
+<p align="center"><img src="../../docs/images/apps/citizen-services-desk--grievance_desk.svg" alt="Data flow of grievance_desk.algo, drawn from the program: agents, decisions and results" width="100%"></p>
 
 ## Programs
 

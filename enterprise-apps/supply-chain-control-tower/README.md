@@ -25,52 +25,7 @@ Each figure is drawn from the program itself by `tools/make_figures.py`, so it a
 
 ## How the agents work together (`exception_desk.algo`)
 
-```mermaid
-flowchart TD
-    n1(["exception"])
-    n2["Tracker"]
-    n3["StockImpact"]
-    n4["ex.Critical"]
-    n5{"if critical > 0.6"}
-    n6["rd.Impact"]
-    n7["rd.Options"]
-    n8["rd.Cost"]
-    n9["rd.Plan"]
-    n10(["emit"])
-    n11["ex.Carrier"]
-    n12(["emit"])
-    n1 --> n2
-    n1 --> n3
-    n1 --> n4
-    n4 --> n5
-    n1 --> n6
-    n5 -.-> n6
-    n6 --> n7
-    n5 -.-> n7
-    n7 --> n8
-    n5 -.-> n8
-    n7 --> n9
-    n8 --> n9
-    n5 -.-> n9
-    n2 --> n10
-    n3 --> n10
-    n4 --> n10
-    n9 --> n10
-    n1 --> n11
-    n5 -.-> n11
-    n2 --> n12
-    n3 --> n12
-    n4 --> n12
-    n11 --> n12
-    classDef agent fill:#0b1f3a,color:#fff,stroke:#0b1f3a
-    classDef par fill:#0b1f3a,color:#fff,stroke:#c9a227,stroke-width:3px
-    classDef io fill:#f4ecd2,color:#0b1f3a,stroke:#c9a227
-    class n4 agent
-    class n6,n7,n8,n9,n11 agent
-    class n2,n3 par
-    class n1 io
-    class n10,n12 io
-```
+<p align="center"><img src="../../docs/images/apps/supply-chain-control-tower--exception_desk.svg" alt="Data flow of exception_desk.algo, drawn from the program: agents, decisions and results" width="100%"></p>
 
 ## Programs
 

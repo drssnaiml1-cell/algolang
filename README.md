@@ -70,34 +70,7 @@ AlgoLang has **no functions**. Every unit of work is an `agent` with a role, a g
 
 ## AlgoLang at a glance
 
-```mermaid
-flowchart TB
-    subgraph DOORS["① Five ways in — one engine"]
-        direction LR
-        CLI["⌨️ algo CLI"] ~~~ STU["🖥️ Studio"] ~~~ PUI["💬 Prompt UI"] ~~~ SDK["🐍 Python SDK"] ~~~ LSP["🧩 VS Code · LSP"]
-    end
-    subgraph COMPILER["② Compiler · algoc.py — unsafe programs never run"]
-        direction LR
-        SRC[".algo source"] --> PARSE["Lark grammar"] --> AST["AST"] --> CHK{{"Checker · E100–E137"}} --> GEN["Python code"]
-    end
-    subgraph RUNTIME["③ Runtime · algoruntime.py — every call governed"]
-        direction LR
-        POL["policies · budgets<br/>$ ₹ Wh CO₂"] --> CALL(("agent<br/>call")) --> GATE{"confidence<br/>≥ gate?"}
-        GATE -- yes --> OUT["emit"]
-        GATE -- no --> HUM["👤 review queue"]
-        CALL --> AUD[("hash-chained<br/>audit log")]
-    end
-    subgraph WORLD["④ Connected systems"]
-        direction LR
-        LLM["Claude · mock · replay"] ~~~ MCP["MCP tool servers"] ~~~ KAF["⚡ AlgoPulse™<br/>real-time events"] ~~~ QPU["⚛️ Quantum tools<br/>simulator · Qiskit"]
-    end
-    DOORS ==> COMPILER ==> RUNTIME <==> WORLD
-
-    classDef navy fill:#0e2140,stroke:#c9a227,color:#f4f1e8;
-    classDef gold fill:#c9a227,stroke:#0e2140,color:#0e2140;
-    class CLI,STU,PUI,SDK,LSP,SRC,PARSE,AST,GEN,POL,OUT,LLM,MCP,KAF,QPU,HUM,AUD navy;
-    class CHK,CALL,GATE gold;
-```
+<p align="center"><img src="docs/images/algolang-architecture.svg" alt="AlgoLang at a glance: five ways in (CLI, Studio, Prompt UI, Python SDK, VS Code), the compiler from .algo source through the Lark grammar, AST and checker to Python code, the governed runtime where a policy-checked agent call is emitted or sent to a review queue and recorded in a hash-chained audit log, and the connected systems: Claude, MCP tool servers, AlgoPulse and quantum tools" width="100%"></p>
 
 | | |
 |---|---|
@@ -758,30 +731,7 @@ ALGO_PULSE_TOKEN=change-me algo pulse serve --dir pulse/market --host 0.0.0.0   
 
 **How one event is handled**
 
-```mermaid
-sequenceDiagram
-    autonumber
-    participant P as Order system
-    participant B as AlgoPulse bus (orders.intent)
-    participant S as algo stream
-    participant F as flow main (agents)
-    participant R as Result topics
-    participant A as Audit log
-    P->>B: JSON event ORD-1001 (SELL 2 lots NIFTY …)
-    B->>S: read from the group's committed offset
-    S->>S: decode JSON · map inputs · skip duplicate keys
-    S->>F: run flow (policies, budgets, sampling)
-    F->>A: one hash-chained record per agent call
-    F-->>S: outputs · confidence · escalations · cost
-    alt ok
-        S->>R: orders.decisions
-    else escalated (human gate)
-        S->>R: orders.review
-    else invalid, blocked or failed
-        S->>R: orders.dlq
-    end
-    S->>B: commit the group's offset (only after results are written)
-```
+<p align="center"><img src="docs/images/algopulse-sequence.svg" alt="How one event is handled: the order system writes an event to the AlgoPulse bus; algo stream reads it, decodes it and runs the flow; every agent call is recorded in the audit log; the result goes to exactly one topic (decisions, review or dead letter); the offset is committed only after the results are written" width="100%"></p>
 
 | Guarantee | How |
 |---|---|
@@ -875,18 +825,7 @@ algo quantum export circuit_lab.algo --out qasm/   # OpenQASM 2.0 for Qiskit, IB
 
 ### Four quantum applications
 
-```mermaid
-flowchart LR
-    P["Business problem"] --> M["Quantum model<br/>QUBO · circuit · amplitude estimation"]
-    M --> Q["Quantum tool<br/>shots · max qubits"]
-    Q --> V{{"Classical check<br/>exact optimum · feasibility · error bound"}}
-    V -- "VERIFIED" --> R["Agent review<br/>uncertain&lt;score&gt;"] --> H(["👤 human approves"])
-    V -- "GAP · INFEASIBLE · BREACH" --> F["Classical fallback<br/>or escalation"]
-    Q --> A[("audit log")]
-    classDef navy fill:#0e2140,stroke:#c9a227,color:#f4f1e8;
-    classDef gold fill:#c9a227,stroke:#0e2140,color:#0e2140;
-    class P,M,Q,R,F navy; class V gold;
-```
+<p align="center"><img src="docs/images/quantum-apps.svg" alt="Four quantum applications, one governed path: a business problem becomes a quantum model and runs on a quantum tool with a shot and qubit budget; a classical check verifies the answer; VERIFIED answers go to an agent review and a person approves; GAP, INFEASIBLE or BREACH answers go to a classical fallback; every run is recorded in the audit log" width="100%"></p>
 
 | Application | Program | Quantum method | The governed decision |
 |---|---|---|---|
@@ -992,29 +931,7 @@ Errors from imported modules are reported with the file name, and the org config
 
 **The life of one agent call**
 
-```mermaid
-flowchart LR
-    A(["call Agent(x)"]) --> B{"forbidden<br/>attribute?"}
-    B -- yes --> X1["⛔ blocked<br/>(policy violation)"]
-    B -- no --> C{"tool allowed<br/>and granted?"}
-    C -- no --> X1
-    C -- yes --> D{"tokens · $ · Wh<br/>within budget?"}
-    D -- no --> X1
-    D -- yes --> E{"cached?"}
-    E -- yes --> H
-    E -- no --> F["model call<br/>(samples N for uncertain types)"]
-    F --> G["confidence =<br/>model × agreement"]
-    G --> H{"confidence<br/>≥ human gate?"}
-    H -- yes --> I(["✅ value + provenance"])
-    H -- no --> J(["👤 review queue"])
-    X1 --> L[("audit log<br/>prev → hash")]
-    I --> L
-    J --> L
-    classDef ok fill:#0e2140,stroke:#6cc28a,color:#f4f1e8;
-    classDef bad fill:#3a1414,stroke:#e0705c,color:#f4f1e8;
-    classDef gate fill:#c9a227,stroke:#0e2140,color:#0e2140;
-    class I ok; class X1 bad; class B,C,D,E,H gate;
-```
+<p align="center"><img src="docs/images/call-lifecycle.svg" alt="The life of one agent call: forbidden attributes, tool permissions and budgets are checked in turn and any can block the call; a cached answer skips the model; otherwise the model is called and sampled, confidence is computed, and the answer is emitted with provenance or sent to the review queue; every outcome is written to the audit log" width="100%"></p>
 
 - **Policy enforcement:** token budget, retries, timeout, forbidden-attribute blocking, and a human-in-the-loop gate on low confidence.
 - **Concurrency:** `par` and `par for` run on a thread pool.

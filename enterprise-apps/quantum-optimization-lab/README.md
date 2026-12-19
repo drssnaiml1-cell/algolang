@@ -38,20 +38,7 @@ Each figure is drawn from the program itself by `tools/make_figures.py`, so it a
 
 ## How the agents work together (`portfolio_optimizer.algo`)
 
-```mermaid
-flowchart TD
-    R(["request"]) --> U["Universe<br/>market.universe"]
-    U --> Q["QuantumOptimizer<br/>quantum.portfolio · QAOA<br/>shots 2048 · max qubits 12"]
-    Q --> V{"contains<br/>VERIFIED?"}
-    V -- yes --> K["RiskReview<br/>uncertain&lt;score&gt; ×5"]
-    K --> G{"fit > 0.7 and<br/>confidence ≥ 0.75"}
-    G -- yes --> P["Proposal (PAPER)<br/>👤 human approves"]
-    G -- no --> C["ClassicalFallback"]
-    V -- "no (GAP or BLOCKED)" --> C
-    classDef q fill:#0e2140,stroke:#8fd3ff,color:#f4f1e8;
-    classDef g fill:#c9a227,stroke:#0e2140,color:#0e2140;
-    class Q q; class V,G g;
-```
+<p align="center"><img src="../../docs/images/apps/quantum-optimization-lab--portfolio_optimizer.svg" alt="Data flow of portfolio_optimizer.algo, drawn from the program: agents, decisions and results" width="100%"></p>
 
 ## What the quantum tool returns
 

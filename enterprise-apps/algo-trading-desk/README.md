@@ -37,56 +37,7 @@ Each figure is drawn from the program itself by `tools/make_figures.py`, so it a
 
 ## How the agents work together (`pre_trade_check.algo`)
 
-```mermaid
-flowchart TD
-    n1(["order"])
-    n2["Quote"]
-    n3["Limits"]
-    n4{"if limits contains #quot;BREACH#quot;"}
-    n5(["emit"])
-    n6["Reject"]
-    n7["RiskGate"]
-    n8{"if gate > 0.75 and gate.confidence >= 0.8"}
-    n9(["emit"])
-    n10["Ticket"]
-    n11(["emit"])
-    n12["Reject"]
-    n1 --> n2
-    n1 --> n3
-    n3 --> n4
-    n2 --> n5
-    n3 --> n5
-    n1 --> n6
-    n3 --> n6
-    n4 -.-> n6
-    n6 --> n5
-    n1 --> n7
-    n2 --> n7
-    n3 --> n7
-    n4 -.-> n7
-    n7 --> n8
-    n2 --> n9
-    n3 --> n9
-    n7 --> n9
-    n1 --> n10
-    n2 --> n10
-    n8 -.-> n10
-    n10 --> n9
-    n2 --> n11
-    n3 --> n11
-    n7 --> n11
-    n1 --> n12
-    n3 --> n12
-    n8 -.-> n12
-    n12 --> n11
-    classDef agent fill:#0b1f3a,color:#fff,stroke:#0b1f3a
-    classDef par fill:#0b1f3a,color:#fff,stroke:#c9a227,stroke-width:3px
-    classDef io fill:#f4ecd2,color:#0b1f3a,stroke:#c9a227
-    class n6,n7,n10,n12 agent
-    class n2,n3 par
-    class n1 io
-    class n5,n9,n11 io
-```
+<p align="center"><img src="../../docs/images/apps/algo-trading-desk--pre_trade_check.svg" alt="Data flow of pre_trade_check.algo, drawn from the program: agents, decisions and results" width="100%"></p>
 
 ## Programs
 

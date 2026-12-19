@@ -28,44 +28,7 @@ Each figure is drawn from the program itself by `tools/make_figures.py`, so it a
 
 ## How the agents work together (`er_triage.algo`)
 
-```mermaid
-flowchart TD
-    n1(["note"])
-    n2["triage.Extractor"]
-    n3["triage.Summariser"]
-    n4["triage.UrgencyScorer"]
-    n5{"if urgency > 0.85"}
-    n6["BedManager"]
-    n7["triage.Referral"]
-    n8(["emit"])
-    n9["appt.RoutineDesk"]
-    n10(["emit"])
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n1 --> n6
-    n5 -.-> n6
-    n3 --> n7
-    n4 --> n7
-    n5 -.-> n7
-    n3 --> n8
-    n4 --> n8
-    n6 --> n8
-    n7 --> n8
-    n1 --> n9
-    n5 -.-> n9
-    n3 --> n10
-    n4 --> n10
-    n9 --> n10
-    classDef agent fill:#0b1f3a,color:#fff,stroke:#0b1f3a
-    classDef par fill:#0b1f3a,color:#fff,stroke:#c9a227,stroke-width:3px
-    classDef io fill:#f4ecd2,color:#0b1f3a,stroke:#c9a227
-    class n2,n3,n4 agent
-    class n6,n7,n9 agent
-    class n1 io
-    class n8,n10 io
-```
+<p align="center"><img src="../../docs/images/apps/hospital-care-coordination--er_triage.svg" alt="Data flow of er_triage.algo, drawn from the program: agents, decisions and results" width="100%"></p>
 
 ## Programs
 

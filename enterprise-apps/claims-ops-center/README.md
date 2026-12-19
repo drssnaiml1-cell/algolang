@@ -26,59 +26,7 @@ Each figure is drawn from the program itself by `tools/make_figures.py`, so it a
 
 ## How the agents work together (`claims_intake.algo`)
 
-```mermaid
-flowchart TD
-    n1(["claim"])
-    n2["triage.Intake"]
-    n3["PolicyCheck"]
-    n4["fraud.PatternAnalyst"]
-    n5["fraud.DocumentExaminer"]
-    n6["fraud.Adjuster"]
-    n7["fraud.FraudPanel"]
-    n8{"if risk > 0.85"}
-    n9["fraud.Referral"]
-    n10(["emit"])
-    n11["triage.Complexity"]
-    n12["triage.Routing"]
-    n13["PayoutEstimator"]
-    n14(["emit"])
-    n1 --> n2
-    n1 --> n3
-    n2 --> n4
-    n2 --> n5
-    n2 --> n6
-    n4 --> n7
-    n5 --> n7
-    n6 --> n7
-    n7 --> n8
-    n4 --> n9
-    n5 --> n9
-    n6 --> n9
-    n7 --> n9
-    n8 -.-> n9
-    n3 --> n10
-    n7 --> n10
-    n9 --> n10
-    n2 --> n11
-    n8 -.-> n11
-    n2 --> n12
-    n11 --> n12
-    n8 -.-> n12
-    n1 --> n13
-    n8 -.-> n13
-    n3 --> n14
-    n7 --> n14
-    n12 --> n14
-    n13 --> n14
-    classDef agent fill:#0b1f3a,color:#fff,stroke:#0b1f3a
-    classDef par fill:#0b1f3a,color:#fff,stroke:#c9a227,stroke-width:3px
-    classDef io fill:#f4ecd2,color:#0b1f3a,stroke:#c9a227
-    class n2,n3,n7 agent
-    class n9,n11,n12,n13 agent
-    class n4,n5,n6 par
-    class n1 io
-    class n10,n14 io
-```
+<p align="center"><img src="../../docs/images/apps/claims-ops-center--claims_intake.svg" alt="Data flow of claims_intake.algo, drawn from the program: agents, decisions and results" width="100%"></p>
 
 ## Programs
 

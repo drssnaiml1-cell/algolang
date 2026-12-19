@@ -850,6 +850,221 @@ def quantum_figure():
                  "Every run is checked before an agent acts, and every run is recorded, signed and replayable.", "\n".join(p))
 
 
+def architecture_figure():
+    """The README's overview: four layers, in the 3D-block style (replaces the Mermaid chart)."""
+    h = 940
+    p = []
+
+    def blk(x0, y0, w, hh, col, title, sub="", front=None, tc="#fff"):
+        out = block3d(x0, y0, w, hh, col, d=9, front=front)
+        dy = -2 if sub else 5
+        out += f'<text x="{x0 + w / 2:.1f}" y="{y0 + hh / 2 + dy:.1f}" fill="{tc}" font-size="14.5" font-weight="700" text-anchor="middle">{x(title)}</text>'
+        if sub:
+            out += f'<text x="{x0 + w / 2:.1f}" y="{y0 + hh / 2 + 15:.1f}" fill="{tc}" fill-opacity=".9" font-size="11.5" text-anchor="middle">{x(sub)}</text>'
+        return out
+
+    def wire(pid, d_, cls="wire", dly=0.0):
+        p.append(f'<path id="{pid}" d="{d_}" class="{cls}"/>')
+        if cls == "wire":
+            p.append(dot(pid, dly, 1.3))
+
+    # ① five ways in
+    p.append(panel(30, 112, W - 60, 128, PANEL_B, "① Five ways in, one engine"))
+    for i, (t, s) in enumerate([("algo CLI", "terminal"), ("Studio", "graphical mode"), ("Prompt UI", "plain-English mode"),
+                                ("Python SDK", "import algolang"), ("VS Code · LSP", "editor support")]):
+        p.append(blk(70 + i * 236, 150, 196, 58, C_BACK, t, s))
+    # big arrows between layers
+    for y0 in (244, 418):
+        p.append(f'<path d="M624 {y0} L656 {y0} L656 {y0 + 12} L670 {y0 + 12} L640 {y0 + 30} L610 {y0 + 12} L624 {y0 + 12} Z" fill="{C_GREY}" class="pulse"/>')
+    # ② compiler
+    p.append(panel(30, 282, W - 60, 132, "#FBF3E4", "② Compiler · algoc.py: unsafe programs never run"))
+    xs = [70, 290, 510, 730, 990]
+    items = [(".algo source", "agents · flows · policies", C_GREY, "#F4F1EA", INK), ("Lark grammar", "grammar.lark", C_AGENT, None, "#fff"),
+             ("AST", "file and line per node", C_AGENT, None, "#fff"), ("Checker", "E100–E137", C_CHECK, None, "#fff"),
+             ("Python code", "calls the runtime", C_CONF, None, "#fff")]
+    for i, (t, s, c, fr, tc) in enumerate(items):
+        w = 196 if i < 4 else 210
+        p.append(blk(xs[i], 322, w, 58, c, t, s, front=fr, tc=tc))
+        if i < 4:
+            wire(f"c{i}", f"M{xs[i] + 196 + 11} 351 L{xs[i + 1] - 6} 351", dly=i * 0.3)
+    # ③ runtime
+    p.append(panel(30, 456, W - 60, 224, PANEL_G, "③ Runtime · algoruntime.py: every call governed"))
+    p.append(blk(70, 540, 200, 66, C_GREY, "policies · budgets", "$ · ₹ · Wh · CO₂", front="#F4F1EA", tc=INK))
+    p.append(blk(350, 540, 170, 66, C_AGENT, "agent call", "tools · model · policy"))
+    p.append(f'<polygon points="{684},{545} {734},{595} {684},{645} {634},{595}" fill="{shade(C_CHECK, -.3)}"/>'
+             f'<polygon points="680,541 730,591 680,641 630,591" fill="{C_CHECK}" stroke="{shade(C_CHECK, -.35)}"/>'
+             f'<text x="680" y="588" fill="#fff" font-size="12.5" font-weight="700" text-anchor="middle">confidence</text>'
+             f'<text x="680" y="604" fill="#fff" font-size="12.5" font-weight="700" text-anchor="middle">≥ gate?</text>')
+    p.append(blk(860, 494, 170, 54, C_CONF, "emit", "result goes out"))
+    p.append(blk(860, 618, 170, 54, C_HUMAN, "review queue", "a person decides"))
+    p.append(blk(1060, 556, 160, 70, C_BACK, "audit log", "hash-chained, signed"))
+    wire("r0", "M279 573 L341 573", dly=0)
+    wire("r1", "M529 573 L622 588", dly=.4)
+    wire("r2", "M720 572 C 780 540, 800 521, 851 521", dly=.8)
+    wire("r3", "M720 610 C 780 640, 800 645, 851 645", dly=1.1)
+    p.append(f'<text x="790" y="528" fill="{shade(C_CONF, -.35)}" font-size="12" font-weight="700">yes</text>'
+             f'<text x="790" y="662" fill="{shade(C_HUMAN, -.45)}" font-size="12" font-weight="700">no</text>')
+    wire("r4", "M435 532 C 435 470, 1140 470, 1140 546", cls="ctl")
+    p.append(f'<text x="790" y="482" fill="{shade(C_CIRC, -.2)}" font-size="11.5" font-style="italic">every call is recorded</text>')
+    # ③ ⇄ ④
+    p.append(f'<path d="M640 688 L640 720" stroke="#2F3B52" stroke-width="2.2" marker-start="url(#arr)" marker-end="url(#arr)"/>')
+    # ④ connected systems
+    p.append(panel(30, 726, W - 60, 124, "#F3EEF9", "④ Connected systems"))
+    for i, (t, s, c) in enumerate([("Claude · mock · replay", "models", C_CIRC), ("MCP tool servers", "pinned and fenced", C_CIRC),
+                                   ("AlgoPulse™", "real-time events", C_MITI), ("Quantum tools", "simulator · Qiskit", C_CIRC)]):
+        p.append(blk(70 + i * 292, 764, 250, 58, c, t, s))
+    p.append(legend_row([("source", C_GREY), ("doors", C_BACK), ("compile and run", C_AGENT), ("check", C_CHECK),
+                         ("output", C_CONF), ("human review", C_HUMAN), ("connected systems", C_CIRC), ("events", C_MITI)], 878, 44))
+    return frame(h, "AlgoLang at a glance", "Five ways in, one compiler, one governed runtime",
+                 "Every program passes the same checks and every agent call the same policies, whatever door it came through.",
+                 "\n".join(p))
+
+
+def pulse_sequence_figure():
+    """§7: how one event is handled, as lifelines with 3D headers (replaces the Mermaid sequence diagram)."""
+    h = 760
+    p = []
+    parts = [("Order system", C_GREY), ("AlgoPulse bus", C_BACK), ("algo stream", C_AGENT), ("flow main", C_AGENT),
+             ("Result topics", C_CONF), ("Audit log", C_BACK)]
+    subs = ["producer", "orders.intent", "consumer group", "agents", "decisions · review · dlq", "hash-chained"]
+    xs = [110 + i * 212 for i in range(6)]
+    for i, ((t, c), s) in enumerate(zip(parts, subs)):
+        X = xs[i]
+        p.append(f'<line x1="{X}" y1="182" x2="{X}" y2="{h - 104}" stroke="{c}" stroke-width="2" stroke-dasharray="4 5" stroke-opacity=".7"/>')
+        fr = "#F4F1EA" if c == C_GREY else None
+        tc = INK if c == C_GREY else "#fff"
+        p.append(block3d(X - 84, 120, 168, 56, c, d=8, front=fr) +
+                 f'<text x="{X}" y="{144}" fill="{tc}" font-size="14.5" font-weight="700" text-anchor="middle">{x(t)}</text>'
+                 f'<text x="{X}" y="{161}" fill="{tc}" fill-opacity=".9" font-size="11.5" text-anchor="middle">{x(s)}</text>')
+    steps = [(0, 1, "JSON event ORD-1001 (SELL 2 lots NIFTY …)", "wire", None),
+             (1, 2, "read from the group's committed offset", "wire", None),
+             (2, 2, "decode JSON · map inputs · skip duplicate keys", "self", None),
+             (2, 3, "run flow (policies, budgets, sampling)", "wire", None),
+             (3, 5, "one hash-chained record per agent call", "wire", None),
+             (3, 2, "outputs · confidence · escalations · cost", "ctl", None),
+             (2, 4, "ok → orders.decisions", "wire", C_CONF),
+             (2, 4, "escalated (human gate) → orders.review", "wire", C_HUMAN),
+             (2, 4, "invalid, blocked or failed → orders.dlq", "wire", C_CHECK),
+             (2, 1, "commit the group's offset (only after results are written)", "wire", None)]
+    y = 214
+    for n, (a, b, label, kind, col) in enumerate(steps, 1):
+        X1, X2 = xs[a], xs[b]
+        pid = f"s{n}"
+        if kind == "self":
+            p.append(f'<path id="{pid}" d="M{X1 + 4} {y - 6} C {X1 + 70} {y - 6}, {X1 + 70} {y + 22}, {X1 + 8} {y + 22}" class="wire"/>')
+            tx, anchor = X1 + 78, "start"
+            y += 14
+        else:
+            off = 4 if X2 > X1 else -4
+            st = f' style="stroke:{col}"' if col else ""
+            p.append(f'<path id="{pid}" d="M{X1 + off} {y} L{X2 - off * 2} {y}" class="{kind}"{st}/>')
+            tx, anchor = (X1 + 16, "start") if X2 > X1 else (X1 - 16, "end")
+        if kind != "ctl":
+            p.append(dot(pid, (n * 0.33) % 3, 1.4, col))
+        lab_y = y - 10
+        bx = X1 - 8
+        by = y - 8 if kind != "self" else y - 14
+        p.append(block3d(bx, by, 16, 16, col or C_GREY, d=4) +
+                 f'<text x="{bx + 8}" y="{by + 12}" fill="#fff" font-size="10" font-weight="800" text-anchor="middle">{n}</text>')
+        p.append(f'<text x="{tx:.0f}" y="{lab_y}" fill="{INK}" font-size="12.5" text-anchor="{anchor}">{x(label)}</text>')
+        if n == 7:
+            alt_top = y - 34
+        if n == 9:
+            alt_bot = y + 30
+        if n in (6, 9):
+            y += 8
+        y += 44
+    p.append(f'<rect x="{xs[2] - 40}" y="{alt_top}" width="{xs[4] - xs[2] + 80}" height="{alt_bot - alt_top}" rx="8" fill="none" stroke="#8C8C8C" stroke-dasharray="6 4"/>'
+             f'<text x="{xs[4] + 34}" y="{alt_bot - 8}" fill="{SOFT}" font-size="12" font-style="italic" text-anchor="end">alt: exactly one result topic per event</text>')
+    p.append(legend_row([("producer", C_GREY), ("bus and audit", C_BACK), ("stream and flow", C_AGENT), ("ok", C_CONF),
+                         ("escalated", C_HUMAN), ("dead letter", C_CHECK)], h - 70, 44))
+    return frame(h, "7 · Real-time events", "How one event is handled",
+                 "From the producer to exactly one result topic; the offset moves only after the results are written.", "\n".join(p))
+
+
+def _blk(x0, y0, w, hh, col, title, sub="", front=None, tc="#fff", size=14):
+    out = block3d(x0, y0, w, hh, col, d=9, front=front)
+    lines = sub if isinstance(sub, list) else ([sub] if sub else [])
+    dy = 5 - 8 * len(lines)
+    out += f'<text x="{x0 + w / 2:.1f}" y="{y0 + hh / 2 + dy:.1f}" fill="{tc}" font-size="{size}" font-weight="700" text-anchor="middle">{x(title)}</text>'
+    for i, s in enumerate(lines):
+        out += (f'<text x="{x0 + w / 2:.1f}" y="{y0 + hh / 2 + dy + 17 + i * 14:.1f}" fill="{tc}" fill-opacity=".9" '
+                f'font-size="11.5" text-anchor="middle">{x(s)}</text>')
+    return out
+
+
+def _diamond(cx, cy, r, col, lines):
+    out = (f'<polygon points="{cx + 4},{cy - r + 4} {cx + r + 4},{cy + 4} {cx + 4},{cy + r + 4} {cx - r + 4},{cy + 4}" fill="{shade(col, -.3)}"/>'
+           f'<polygon points="{cx},{cy - r} {cx + r},{cy} {cx},{cy + r} {cx - r},{cy}" fill="{col}" stroke="{shade(col, -.35)}"/>')
+    y0 = cy - (len(lines) - 1) * 7 + 4
+    for i, t in enumerate(lines):
+        out += f'<text x="{cx}" y="{y0 + i * 14}" fill="#fff" font-size="11.5" font-weight="700" text-anchor="middle">{x(t)}</text>'
+    return out
+
+
+def quantum_apps_figure():
+    """§8: the shape shared by the four quantum applications (replaces the Mermaid chart)."""
+    h = 520
+    p = [panel(30, 112, W - 60, 330, PANEL_B, "every quantum application follows the same governed path")]
+    p.append(_blk(60, 250, 150, 66, C_GREY, "Business", ["problem"], front="#F4F1EA", tc=INK))
+    p.append(_blk(250, 250, 170, 66, C_CIRC, "Quantum model", ["QUBO · circuit", "amplitude estimation"]))
+    p.append(_blk(460, 250, 160, 66, C_BACK, "Quantum tool", ["shots · max qubits"]))
+    p.append(_diamond(740, 283, 74, C_CHECK, ["Classical check", "exact optimum", "feasibility", "error bound"]))
+    p.append(_blk(900, 160, 160, 62, C_AGENT, "Agent review", ["uncertain<score>"]))
+    p.append(_blk(1090, 160, 140, 62, C_HUMAN, "person", ["approves"]))
+    p.append(_blk(900, 340, 180, 62, C_MITI, "Classical fallback", ["or escalation"]))
+    p.append(_blk(500, 360, 130, 52, C_GREY, "audit log", "", front="#F4F1EA", tc=INK))
+    wires = [("a0", "M219 283 L241 283"), ("a1", "M429 283 L451 283"), ("a2", "M629 283 L660 283"),
+             ("a3", "M790 240 C 830 200, 850 191, 891 191"), ("a4", "M1069 191 L1081 191"),
+             ("a5", "M790 326 C 830 360, 850 371, 891 371"), ("a6", "M540 316 L555 351")]
+    for i, (pid, d_) in enumerate(wires):
+        p.append(f'<path id="{pid}" d="{d_}" class="wire"/>' + dot(pid, i * 0.3, 1.2))
+    p.append(f'<text x="822" y="196" fill="{shade(C_CONF, -.35)}" font-size="12" font-weight="800">VERIFIED</text>'
+             f'<text x="690" y="424" fill="{shade(C_CHECK, -.35)}" font-size="12" font-weight="800">GAP · INFEASIBLE · BREACH</text>')
+    p.append(legend_row([("problem, record", C_GREY), ("quantum model", C_CIRC), ("quantum tool", C_BACK), ("classical check", C_CHECK),
+                         ("agent", C_AGENT), ("human", C_HUMAN), ("fallback", C_MITI)], 464, 44))
+    return frame(h, "8 · Quantum applications", "Four quantum applications, one governed path",
+                 "No quantum answer reaches an agent until a classical check has verified it.", "\n".join(p))
+
+
+def call_lifecycle_figure():
+    """Governance: what happens on every agent call (replaces the Mermaid chart)."""
+    h = 600
+    p = [panel(30, 112, W - 60, 408, PANEL_G, "every agent call, in order; any check can stop it")]
+    p.append(_blk(50, 246, 120, 56, C_AGENT, "call", ["Agent(x)"]))
+    ys = 274
+    checks = [(260, ["forbidden", "attribute?"], "yes"), (420, ["tool allowed", "and granted?"], "no"),
+              (580, ["tokens · $ · Wh", "within budget?"], "no"), (740, ["cached?"], None)]
+    for cx, lines, stop in checks:
+        p.append(_diamond(cx, ys, 56, C_CHECK, lines))
+    p.append(_blk(820, 170, 170, 64, C_CIRC, "model call", ["samples N for", "uncertain types"]))
+    p.append(_blk(1030, 170, 170, 64, C_BACK, "confidence", ["model × agreement"]))
+    p.append(_diamond(1110, 340, 58, C_HUMAN, ["confidence", "≥ human gate?"]))
+    p.append(_blk(860, 430, 170, 56, C_CONF, "value", ["+ provenance"]))
+    p.append(_blk(1060, 430, 150, 56, C_HUMAN, "review queue", ["a person decides"]))
+    p.append(_blk(230, 410, 220, 56, C_CHECK, "blocked", ["policy violation"]))
+    p.append(_blk(540, 410, 200, 64, C_GREY, "audit log", ["prev → hash"], front="#F4F1EA", tc=INK))
+    wires = [("w0", "M179 274 L196 274", "wire"), ("w1", "M316 274 L356 274", "wire"), ("w2", "M476 274 L516 274", "wire"),
+             ("w3", "M636 274 L676 274", "wire"), ("w4", "M780 240 C 790 210, 800 202, 811 202", "wire"),
+             ("w5", "M999 202 L1021 202", "wire"), ("w6", "M1115 243 L1112 274", "wire"),
+             ("w7", "M796 274 C 960 274, 1000 340, 1044 340", "wire"),
+             ("w8", "M1080 386 C 1040 420, 1040 430, 1039 438", "wire"), ("w9", "M1124 398 L1130 421", "wire"),
+             ("s1", "M260 330 L300 401", "wire"), ("s2", "M420 330 L370 401", "wire"), ("s3", "M580 330 C 560 380, 470 400, 459 420", "wire"),
+             ("l1", "M459 440 L531 440", "wire"), ("l2", "M851 458 L749 446", "wire"),
+             ("l3", "M1060 486 C 900 540, 700 520, 660 483", "wire")]
+    for i, (pid, d_, c) in enumerate(wires):
+        p.append(f'<path id="{pid}" d="{d_}" class="{c}"/>' + (dot(pid, (i * 0.27) % 2.4, 1.2) if i < 11 else ""))
+    lab = [(326, 262, "no", C_CONF), (486, 262, "yes", C_CONF), (646, 262, "yes", C_CONF), (284, 372, "yes", C_CHECK),
+           (400, 372, "no", C_CHECK), (520, 380, "no", C_CHECK), (790, 222, "no", C_CONF), (900, 296, "yes, skip the model", C_CONF),
+           (1010, 410, "yes", C_CONF), (1140, 410, "no", C_HUMAN)]
+    for x0, y0, t, c in lab:
+        p.append(f'<text x="{x0}" y="{y0}" fill="{shade(c, -.4)}" font-size="12" font-weight="800">{x(t)}</text>')
+    p.append(legend_row([("agent call", C_AGENT), ("policy check", C_CHECK), ("model", C_CIRC), ("confidence", C_BACK),
+                         ("human gate", C_HUMAN), ("result", C_CONF), ("audit", C_GREY)], 544, 44))
+    return frame(h, "10 · Governance", "The life of one agent call",
+                 "Blocked, answered or escalated, every outcome is written to the hash-chained audit log.", "\n".join(p))
+
+
 def main():
     (OUT / "sections").mkdir(parents=True, exist_ok=True)
     (OUT / "apps").mkdir(parents=True, exist_ok=True)
@@ -857,6 +1072,11 @@ def main():
     for name, (fn, spec) in SECTIONS.items():
         f = OUT / "sections" / f"{name}.svg"
         f.write_text(fn(spec), encoding="utf-8")
+        written.append(f)
+    for name, fn in (("algolang-architecture", architecture_figure), ("algopulse-sequence", pulse_sequence_figure),
+                     ("quantum-apps", quantum_apps_figure), ("call-lifecycle", call_lifecycle_figure)):
+        f = OUT / f"{name}.svg"
+        f.write_text(fn(), encoding="utf-8")
         written.append(f)
     f = OUT / "algolang-quantum.svg"
     f.write_text(quantum_figure(), encoding="utf-8")

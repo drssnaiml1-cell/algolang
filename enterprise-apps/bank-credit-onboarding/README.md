@@ -26,41 +26,7 @@ Each figure is drawn from the program itself by `tools/make_figures.py`, so it a
 
 ## How the agents work together (`loan_decision.algo`)
 
-```mermaid
-flowchart TD
-    n1(["application"])
-    n2["Bureau"]
-    n3["Affordability"]
-    n4["uw.CreditAnalyst"]
-    n5["uw.RiskAnalyst"]
-    n6["uw.PolicyChecker"]
-    n7["uw.CreditCommittee"]
-    n8["uw.Memo"]
-    n9(["emit"])
-    n1 --> n2
-    n1 --> n3
-    n1 --> n4
-    n1 --> n5
-    n1 --> n6
-    n4 --> n7
-    n5 --> n7
-    n6 --> n7
-    n4 --> n8
-    n5 --> n8
-    n6 --> n8
-    n7 --> n8
-    n2 --> n9
-    n3 --> n9
-    n7 --> n9
-    n8 --> n9
-    classDef agent fill:#0b1f3a,color:#fff,stroke:#0b1f3a
-    classDef par fill:#0b1f3a,color:#fff,stroke:#c9a227,stroke-width:3px
-    classDef io fill:#f4ecd2,color:#0b1f3a,stroke:#c9a227
-    class n2,n3,n7,n8 agent
-    class n4,n5,n6 par
-    class n1 io
-    class n9 io
-```
+<p align="center"><img src="../../docs/images/apps/bank-credit-onboarding--loan_decision.svg" alt="Data flow of loan_decision.algo, drawn from the program: agents, decisions and results" width="100%"></p>
 
 ## Programs
 

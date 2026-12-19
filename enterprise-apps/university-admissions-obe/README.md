@@ -26,38 +26,7 @@ Each figure is drawn from the program itself by `tools/make_figures.py`, so it a
 
 ## How the agents work together (`admissions.algo`)
 
-```mermaid
-flowchart TD
-    n1(["application"])
-    n2["SeatDesk"]
-    n3["adm.AcademicReviewer"]
-    n4["adm.StatementReviewer"]
-    n5["adm.PotentialReviewer"]
-    n6["adm.AdmissionsPanel"]
-    n7["adm.Letter"]
-    n8(["emit"])
-    n1 --> n2
-    n1 --> n3
-    n1 --> n4
-    n1 --> n5
-    n3 --> n6
-    n4 --> n6
-    n5 --> n6
-    n3 --> n7
-    n4 --> n7
-    n5 --> n7
-    n6 --> n7
-    n2 --> n8
-    n6 --> n8
-    n7 --> n8
-    classDef agent fill:#0b1f3a,color:#fff,stroke:#0b1f3a
-    classDef par fill:#0b1f3a,color:#fff,stroke:#c9a227,stroke-width:3px
-    classDef io fill:#f4ecd2,color:#0b1f3a,stroke:#c9a227
-    class n2,n6,n7 agent
-    class n3,n4,n5 par
-    class n1 io
-    class n8 io
-```
+<p align="center"><img src="../../docs/images/apps/university-admissions-obe--admissions.svg" alt="Data flow of admissions.algo, drawn from the program: agents, decisions and results" width="100%"></p>
 
 ## Programs
 

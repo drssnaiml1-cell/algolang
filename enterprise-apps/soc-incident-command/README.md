@@ -29,58 +29,7 @@ Each figure is drawn from the program itself by `tools/make_figures.py`, so it a
 
 ## How the agents work together (`alert_to_incident.algo`)
 
-```mermaid
-flowchart TD
-    n1(["alerts"])
-    n2["Enrich"]
-    n3["ThreatCheck"]
-    n4["soc.Batcher"]
-    n5["soc.Analyst × each"]
-    n6["soc.Severity"]
-    n7["soc.Incident"]
-    n8{"if severity > 0.7"}
-    n9["ops.Classifier"]
-    n10["ops.Diagnosis"]
-    n11["ops.Priority"]
-    n12["ops.Runbook"]
-    n13(["emit"])
-    n14(["emit"])
-    n1 --> n2
-    n1 --> n3
-    n1 --> n4
-    n4 --> n5
-    n1 --> n5
-    n5 --> n6
-    n5 --> n7
-    n6 --> n7
-    n6 --> n8
-    n7 --> n9
-    n8 -.-> n9
-    n9 --> n10
-    n8 -.-> n10
-    n10 --> n11
-    n8 -.-> n11
-    n10 --> n12
-    n11 --> n12
-    n8 -.-> n12
-    n2 --> n13
-    n3 --> n13
-    n6 --> n13
-    n7 --> n13
-    n12 --> n13
-    n2 --> n14
-    n3 --> n14
-    n6 --> n14
-    n7 --> n14
-    classDef agent fill:#0b1f3a,color:#fff,stroke:#0b1f3a
-    classDef par fill:#0b1f3a,color:#fff,stroke:#c9a227,stroke-width:3px
-    classDef io fill:#f4ecd2,color:#0b1f3a,stroke:#c9a227
-    class n4,n6,n7 agent
-    class n9,n10,n11,n12 agent
-    class n2,n3,n5 par
-    class n1 io
-    class n13,n14 io
-```
+<p align="center"><img src="../../docs/images/apps/soc-incident-command--alert_to_incident.svg" alt="Data flow of alert_to_incident.algo, drawn from the program: agents, decisions and results" width="100%"></p>
 
 ## Programs
 

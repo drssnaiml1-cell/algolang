@@ -24,31 +24,7 @@ Each figure is drawn from the program itself by `tools/make_figures.py`, so it a
 
 ## How the agents work together (`nda_triage.algo`)
 
-```mermaid
-flowchart TD
-    n1(["nda"])
-    n2["nt.Terms"]
-    n3["nt.Playbook"]
-    n4["nt.Deviation"]
-    n5["FallbackWording"]
-    n6["nt.Redlines"]
-    n7(["emit"])
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n1 --> n5
-    n3 --> n6
-    n4 --> n6
-    n4 --> n7
-    n6 --> n7
-    n5 --> n7
-    classDef agent fill:#0b1f3a,color:#fff,stroke:#0b1f3a
-    classDef par fill:#0b1f3a,color:#fff,stroke:#c9a227,stroke-width:3px
-    classDef io fill:#f4ecd2,color:#0b1f3a,stroke:#c9a227
-    class n2,n3,n4,n5,n6 agent
-    class n1 io
-    class n7 io
-```
+<p align="center"><img src="../../docs/images/apps/legal-contract-desk--nda_triage.svg" alt="Data flow of nda_triage.algo, drawn from the program: agents, decisions and results" width="100%"></p>
 
 ## Programs
 
