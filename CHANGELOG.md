@@ -7,6 +7,8 @@ All notable changes to AlgoLang are documented here. The format follows [Keep a 
 ### Added
 - **Research paper** on AlgoLang (IJCMI 18(1), December 2026) in `docs/papers/`, with `CITATION.cff` (GitHub's "Cite this
   repository"), a README citation section and a website link.
+- Citation now points to the published IJCMI article page (https://www.ijcmi.com/index.php/journal/article/view/55), with the publication date (15 December 2026),
+  keywords and the article's CC BY-NC-SA 4.0 licence, in `README.md`, `docs/papers/README.md` and `CITATION.cff`.
 
 ### Fixed
 - CI: the AlgoVision™ example photos are compared by pixels and metadata, not compressed bytes, which differ between

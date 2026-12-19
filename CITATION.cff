@@ -29,4 +29,20 @@ preferred-citation:
   end: 202600180144
   month: 12
   year: 2026
-  url: "https://www.ijcmi.com"
+  url: "https://www.ijcmi.com/index.php/journal/article/view/55"
+  date-published: 2026-12-15
+  publisher:
+    name: "International Journal of Computational Mathematical Ideas (IJCMI)"
+    website: "https://www.ijcmi.com"
+  license-url: "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+  keywords:
+    - "AlgoLang"
+    - "AI agents"
+    - "programming languages"
+    - "static analysis"
+    - "decidability"
+    - "information flow"
+    - "human oversight"
+    - "AI governance"
+    - "uncertainty"
+    - "counterexamples"
