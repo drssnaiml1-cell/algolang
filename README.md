@@ -19,6 +19,11 @@
   <a href="https://github.com/drssnaiml1-cell/algolang/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://github.com/drssnaiml1-cell/algolang/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <img src="https://img.shields.io/badge/runs%20on-Windows%20%C2%B7%20Linux%20%C2%B7%20macOS%20%C2%B7%20Colab-0B1F3A" alt="Runs on Windows, Linux, macOS and Colab">
   <a href="https://drssnaiml1-cell.github.io/algolang/"><img src="https://img.shields.io/badge/website-playground%20%C2%B7%20registry-C9A227" alt="Website"></a>
+  <a href="https://www.ijcmi.com/index.php/journal/article/view/55"><img src="https://img.shields.io/badge/paper-IJCMI%2018(1)%20%C2%B7%202026-0B1F3A" alt="Paper: IJCMI 18(1), 2026"></a>
+</p>
+
+<p align="center">
+  📄 <b>Published paper:</b> <a href="https://www.ijcmi.com/index.php/journal/article/view/55">AlgoLang: A Language Without Functions and Its Exact Safety Checks for AI Agent Programs</a>, <i>IJCMI</i> 18(1), December 2026
 </p>
 
 <p align="center">
@@ -41,7 +46,7 @@
   <a href="#call-for-enterprise-application-developers"><b>Call for developers</b></a> •
   <a href="#8-quantum-applications">Quantum AI</a> •
   <a href="docs/AlgoLang_Documentation_v1.4.pdf">Documentation</a> •
-  <a href="#research-paper-and-citation">Paper</a> •
+  <a href="https://www.ijcmi.com/index.php/journal/article/view/55">Paper (IJCMI)</a> •
   <a href="#13-roadmap-from-v01-to-v10-and-beyond">Roadmap</a> •
   <a href="#15-author-and-licence">License</a>
 </p>
