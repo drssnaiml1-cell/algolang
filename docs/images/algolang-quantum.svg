@@ -1,167 +1,115 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 430" width="1280" height="430" role="img" aria-labelledby="t d">
-  <title id="t">AlgoLang quantum tools: from a business problem to a verified, human-approved decision</title>
-  <desc id="d">A portfolio problem becomes a QUBO matrix, runs as a QAOA circuit on one qubit per asset, produces a histogram of measured bitstrings, and is checked against the exact classical optimum. Only a VERIFIED answer reaches the risk review and the human approver. Policies limit qubits and shots.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 930" width="1280" height="930" role="img" aria-label="Quantum answers are budgeted, mitigated and verified">
+  <title>Quantum answers are budgeted, mitigated and verified</title>
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#081428"/><stop offset="1" stop-color="#0f2547"/>
-    </linearGradient>
-    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
-      <path d="M32 0H0V32" fill="none" stroke="#8fd3ff" stroke-opacity="0.05"/>
-    </pattern>
-    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%">
-      <feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-    </filter>
-    <path id="a1" d="M200 210 L 236 210"/>
-    <path id="a2" d="M392 210 L 428 210"/>
-    <path id="a3" d="M726 210 L 762 210"/>
-    <path id="a4" d="M918 210 L 954 210"/>
-    <path id="a5" d="M1098 210 L 1124 210"/>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFEFA"/><stop offset=".6" stop-color="#FCF8EE"/><stop offset="1" stop-color="#F7EFDC"/></linearGradient>
+    <linearGradient id="wave" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3E8CC"/><stop offset="1" stop-color="#EADBB4"/></linearGradient>
+    <linearGradient id="gold" x1="0" x2="1"><stop offset="0" stop-color="#E2C35C"/><stop offset="1" stop-color="#C9A227"/></linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#C9A227" stroke-opacity=".07"/></pattern>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#2F3B52"/></marker>
+    <marker id="arrc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#8B6CC1"/></marker>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="lift" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#8a6d1f" flood-opacity=".16"/></filter>
   </defs>
   <style>
-    .sans { font-family: "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif; }
+    text { font-family: "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif; }
     .mono { font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace; }
-    .card { fill: #0f2547; stroke: #c9a227; stroke-opacity: .8; stroke-width: 1.4; }
-    .qcard { fill: #0b1d3b; stroke: #8fd3ff; stroke-opacity: .85; stroke-width: 1.6; }
-    .h { fill: #f4f1e8; font-size: 15px; font-weight: 700; }
-    .s { fill: #c9b98a; font-size: 12px; }
-    .qs { fill: #9cc6e0; font-size: 12px; }
-    .cap { fill: #c9a227; font-size: 12px; letter-spacing: 2.4px; font-weight: 700; }
-    .num { fill: #8fd3ff; font-size: 11px; font-weight: 700; letter-spacing: 1px; }
-    .wire { fill: none; stroke: #c9a227; stroke-width: 2; stroke-dasharray: 5 5; animation: dash 1s linear infinite; }
-    .qline { stroke: #8fd3ff; stroke-opacity: .45; stroke-width: 1.4; }
-    .gate { fill: #13305c; stroke: #8fd3ff; stroke-width: 1.2; }
-    .gt { fill: #e6f6ff; font-size: 10.5px; font-weight: 700; }
-    .pulse { fill: #bfe6ff; }
-    .bar { fill: #8fd3ff; transform-box: fill-box; transform-origin: bottom; animation: grow 3s ease-in-out infinite; }
-    .best { fill: #e9c75a; }
-    .b2 { animation-delay: .2s; } .b3 { animation-delay: .4s; } .b4 { animation-delay: .6s; } .b5 { animation-delay: .8s; } .b6 { animation-delay: 1s; }
-    .ok { animation: okpulse 2.4s ease-in-out infinite; }
-    .cell { animation: shimmer 3.6s ease-in-out infinite; }
-    @keyframes dash { to { stroke-dashoffset: -20; } }
-    @keyframes grow { 0%, 100% { transform: scaleY(.35); } 50% { transform: scaleY(1); } }
-    @keyframes okpulse { 0%, 100% { opacity: .75; } 50% { opacity: 1; } }
-    @keyframes shimmer { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
-    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+    .wire { fill: none; stroke: #2F3B52; stroke-width: 1.6; marker-end: url(#arr); }
+    .flow { fill: none; stroke: #C9A227; stroke-width: 1.6; stroke-dasharray: 6 6; animation: dash 1.1s linear infinite; }
+    .ctl { fill: none; stroke: #8B6CC1; stroke-opacity: .8; stroke-width: 1.4; stroke-dasharray: 3 4; marker-end: url(#arrc); animation: dash 2.2s linear infinite; }
+    .card { fill: #FFFFFF; stroke: #E4D3A6; stroke-width: 1.2; filter: url(#lift); }
+    .glow { animation: glow 3.6s ease-in-out infinite; }
+    .rise { animation: rise 1.2s cubic-bezier(.2,.8,.2,1) both; }
+    .fade { opacity: 0; animation: fade 7s ease-in-out infinite; }
+    .pulse { animation: pulse 2.4s ease-in-out infinite; }
+    @keyframes dash { to { stroke-dashoffset: -24; } }
+    @keyframes glow { 0%, 100% { stroke-opacity: .2; } 50% { stroke-opacity: .9; } }
+    @keyframes rise { from { transform: translateY(12px); } to { transform: none; } }
+    @keyframes fade { 0%, 6% { opacity: 0; } 14%, 88% { opacity: 1; } 100% { opacity: 0; } }
+    @keyframes pulse { 0%, 100% { opacity: .6; } 50% { opacity: 1; } }
+    
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } .fade { opacity: 1; } }
   </style>
-
-  <rect width="1280" height="430" fill="url(#bg)"/>
-  <rect width="1280" height="430" fill="url(#grid)"/>
-  <rect width="1280" height="4" fill="#8fd3ff"/>
-
-  <g class="sans">
-    <text x="40" y="44" class="cap">QUANTUM TOOLS · VERIFIED BEFORE ANY AGENT ACTS</text>
-    <text x="1240" y="44" fill="#9aa6c2" font-size="12.5" text-anchor="end">uses quantum.portfolio · policy { shots 2048  max qubits 12 }</text>
-
-    <!-- 1 problem -->
-    <rect x="40" y="110" width="160" height="200" rx="12" class="card"/>
-    <text x="58" y="136" class="num">1 · PROBLEM</text>
-    <text x="58" y="162" class="h">Choose 4 of 10</text>
-    <text x="58" y="182" class="h">assets</text>
-    <text x="58" y="208" class="s">max return</text>
-    <text x="58" y="226" class="s">min risk</text>
-    <text x="58" y="244" class="s">exactly 4 chosen</text>
-    <text x="58" y="282" class="s" fill-opacity=".85">also: shifts, routes,</text>
-    <text x="58" y="298" class="s" fill-opacity=".85">audit samples</text>
-
-    <use href="#a1" class="wire"/>
-
-    <!-- 2 QUBO -->
-    <rect x="236" y="110" width="156" height="200" rx="12" class="card"/>
-    <text x="254" y="136" class="num">2 · QUBO</text>
-    <text x="254" y="160" class="h">min xᵀQx</text>
-    <g transform="translate(258,174)">
-      <rect class="cell" x="0" y="0" width="22" height="22" fill="#e9c75a"/><rect class="cell" x="24" y="0" width="22" height="22" fill="#2b4c80" style="animation-delay:.3s"/><rect class="cell" x="48" y="0" width="22" height="22" fill="#4a6fa8" style="animation-delay:.6s"/><rect class="cell" x="72" y="0" width="22" height="22" fill="#2b4c80" style="animation-delay:.9s"/><rect class="cell" x="96" y="0" width="22" height="22" fill="#4a6fa8" style="animation-delay:1.2s"/>
-      <rect class="cell" x="0" y="24" width="22" height="22" fill="#2b4c80" style="animation-delay:.3s"/><rect class="cell" x="24" y="24" width="22" height="22" fill="#c9a227"/><rect class="cell" x="48" y="24" width="22" height="22" fill="#2b4c80" style="animation-delay:.9s"/><rect class="cell" x="72" y="24" width="22" height="22" fill="#4a6fa8" style="animation-delay:1.2s"/><rect class="cell" x="96" y="24" width="22" height="22" fill="#2b4c80" style="animation-delay:1.5s"/>
-      <rect class="cell" x="0" y="48" width="22" height="22" fill="#4a6fa8" style="animation-delay:.6s"/><rect class="cell" x="24" y="48" width="22" height="22" fill="#2b4c80" style="animation-delay:.9s"/><rect class="cell" x="48" y="48" width="22" height="22" fill="#e9c75a"/><rect class="cell" x="72" y="48" width="22" height="22" fill="#2b4c80" style="animation-delay:1.5s"/><rect class="cell" x="96" y="48" width="22" height="22" fill="#4a6fa8" style="animation-delay:1.8s"/>
-      <rect class="cell" x="0" y="72" width="22" height="22" fill="#2b4c80" style="animation-delay:.9s"/><rect class="cell" x="24" y="72" width="22" height="22" fill="#4a6fa8" style="animation-delay:1.2s"/><rect class="cell" x="48" y="72" width="22" height="22" fill="#2b4c80" style="animation-delay:1.5s"/><rect class="cell" x="72" y="72" width="22" height="22" fill="#c9a227"/><rect class="cell" x="96" y="72" width="22" height="22" fill="#2b4c80" style="animation-delay:2.1s"/>
-    </g>
-    <text x="254" y="292" class="s">risk − return + penalty</text>
-
-    <use href="#a2" class="wire"/>
-
-    <!-- 3 QAOA circuit -->
-    <rect x="428" y="110" width="298" height="200" rx="12" class="qcard"/>
-    <text x="446" y="136" class="num">3 · QAOA CIRCUIT · 1 QUBIT PER ASSET</text>
-    <g>
-      <line class="qline" x1="470" y1="166" x2="706" y2="166"/><line class="qline" x1="470" y1="196" x2="706" y2="196"/>
-      <line class="qline" x1="470" y1="226" x2="706" y2="226"/><line class="qline" x1="470" y1="256" x2="706" y2="256"/>
-      <text x="446" y="170" class="qs mono">q0</text><text x="446" y="200" class="qs mono">q1</text><text x="446" y="230" class="qs mono">q2</text><text x="446" y="260" class="qs mono">q…</text>
-      <rect class="gate" x="478" y="156" width="20" height="20" rx="3"/><text class="gt" x="488" y="170" text-anchor="middle">H</text>
-      <rect class="gate" x="478" y="186" width="20" height="20" rx="3"/><text class="gt" x="488" y="200" text-anchor="middle">H</text>
-      <rect class="gate" x="478" y="216" width="20" height="20" rx="3"/><text class="gt" x="488" y="230" text-anchor="middle">H</text>
-      <rect class="gate" x="478" y="246" width="20" height="20" rx="3"/><text class="gt" x="488" y="260" text-anchor="middle">H</text>
-      <rect class="gate" x="518" y="156" width="54" height="110" rx="5" fill="#1b3f73"/><text class="gt" x="545" y="208" text-anchor="middle">e^-iγC</text><text class="gt" x="545" y="222" text-anchor="middle" fill-opacity=".7">cost</text>
-      <rect class="gate" x="584" y="156" width="28" height="20" rx="3"/><text class="gt" x="598" y="170" text-anchor="middle">Rx</text>
-      <rect class="gate" x="584" y="186" width="28" height="20" rx="3"/><text class="gt" x="598" y="200" text-anchor="middle">Rx</text>
-      <rect class="gate" x="584" y="216" width="28" height="20" rx="3"/><text class="gt" x="598" y="230" text-anchor="middle">Rx</text>
-      <rect class="gate" x="584" y="246" width="28" height="20" rx="3"/><text class="gt" x="598" y="260" text-anchor="middle">Rx</text>
-      <text x="628" y="214" class="qs" font-size="13" font-weight="700">× p</text>
-      <g fill="#13305c" stroke="#8fd3ff" stroke-width="1.2">
-        <rect x="664" y="156" width="26" height="20" rx="3"/><rect x="664" y="186" width="26" height="20" rx="3"/>
-        <rect x="664" y="216" width="26" height="20" rx="3"/><rect x="664" y="246" width="26" height="20" rx="3"/>
-      </g>
-      <g stroke="#e6f6ff" stroke-width="1.3" fill="none">
-        <path d="M669 172 a8 8 0 0 1 16 0"/><path d="M677 172 l5 -8"/><path d="M669 202 a8 8 0 0 1 16 0"/><path d="M677 202 l5 -8"/>
-        <path d="M669 232 a8 8 0 0 1 16 0"/><path d="M677 232 l5 -8"/><path d="M669 262 a8 8 0 0 1 16 0"/><path d="M677 262 l5 -8"/>
-      </g>
-      <g filter="url(#soft)">
-        <circle r="3.5" class="pulse"><animate attributeName="cx" from="470" to="706" dur="2.2s" repeatCount="indefinite"/><set attributeName="cy" to="166"/></circle>
-        <circle r="3.5" class="pulse"><animate attributeName="cx" from="470" to="706" dur="2.2s" begin=".4s" repeatCount="indefinite"/><set attributeName="cy" to="196"/></circle>
-        <circle r="3.5" class="pulse"><animate attributeName="cx" from="470" to="706" dur="2.2s" begin=".8s" repeatCount="indefinite"/><set attributeName="cy" to="226"/></circle>
-        <circle r="3.5" class="pulse"><animate attributeName="cx" from="470" to="706" dur="2.2s" begin="1.2s" repeatCount="indefinite"/><set attributeName="cy" to="256"/></circle>
-      </g>
-    </g>
-    <text x="446" y="292" class="qs">simulator (exact) · Qiskit Aer · hardware in v0.5</text>
-
-    <use href="#a3" class="wire" style="stroke:#8fd3ff"/>
-
-    <!-- 4 measurements -->
-    <rect x="762" y="110" width="156" height="200" rx="12" class="qcard"/>
-    <text x="780" y="136" class="num">4 · 2,048 SHOTS</text>
-    <g>
-      <rect class="bar" x="782" y="190" width="14" height="80"/>
-      <rect class="bar b2" x="802" y="210" width="14" height="60"/>
-      <rect class="bar best b3" x="822" y="170" width="14" height="100"/>
-      <rect class="bar b4" x="842" y="222" width="14" height="48"/>
-      <rect class="bar b5" x="862" y="232" width="14" height="38"/>
-      <rect class="bar b6" x="882" y="244" width="14" height="26"/>
-      <line x1="778" y1="271" x2="902" y2="271" stroke="#8fd3ff" stroke-opacity=".5"/>
-    </g>
-    <text x="780" y="292" class="qs">best measured bitstring</text>
-
-    <use href="#a4" class="wire"/>
-
-    <!-- 5 exact check -->
-    <rect x="954" y="110" width="144" height="200" rx="12" class="card"/>
-    <text x="972" y="136" class="num" fill="#e9c75a">5 · EXACT CHECK</text>
-    <g class="ok">
-      <rect x="970" y="152" width="112" height="44" rx="8" fill="#123d2a" stroke="#6cc28a"/>
-      <text x="1026" y="172" fill="#bff0cd" font-size="13" font-weight="800" text-anchor="middle">✓ VERIFIED</text>
-      <text x="1026" y="188" fill="#9fd9b2" font-size="10.5" text-anchor="middle">= classical optimum</text>
-    </g>
-    <rect x="970" y="206" width="112" height="44" rx="8" fill="#3a1414" stroke="#e0705c" stroke-opacity=".8"/>
-    <text x="1026" y="226" fill="#ffc2b6" font-size="13" font-weight="800" text-anchor="middle">✗ GAP / BLOCKED</text>
-    <text x="1026" y="242" fill="#e8a99c" font-size="10.5" text-anchor="middle">→ classical answer</text>
-    <text x="972" y="282" class="s">deterministic guard,</text>
-    <text x="972" y="298" class="s">no model vote</text>
-
-    <use href="#a5" class="wire" style="stroke:#6cc28a"/>
-
-    <!-- 6 governed decision -->
-    <rect x="1124" y="110" width="116" height="200" rx="12" class="card"/>
-    <text x="1138" y="136" class="num" fill="#e9c75a">6 · DECIDE</text>
-    <text x="1138" y="162" class="h" font-size="13.5">RiskReview</text>
-    <text x="1138" y="178" class="s" font-size="11">uncertain ×5</text>
-    <text x="1138" y="210" class="h" font-size="13.5">Proposal</text>
-    <text x="1138" y="226" class="s" font-size="11">PAPER only</text>
-    <rect x="1136" y="246" width="92" height="24" rx="12" fill="#c9a227"/>
-    <text x="1182" y="263" fill="#0b1a33" font-size="11.5" font-weight="800" text-anchor="middle">👤 approves</text>
-    <text x="1138" y="298" class="s" font-size="11">audit-chained</text>
-
-    <!-- policy band -->
-    <rect x="40" y="334" width="1200" height="44" rx="10" fill="#c9a227" fill-opacity=".08" stroke="#c9a227" stroke-opacity=".45"/>
-    <text x="60" y="361" fill="#f1dc94" font-size="13.5"><tspan font-weight="800">Policy, checked at compile time (E123, E124) and enforced at run time:</tspan>  max qubits · shots · allowed tools · seeded, replayable runs · every call in the hash-chained audit log</text>
-    <text x="40" y="400" fill="#9aa6c2" font-size="12.5">Built-in tools: quantum.run · quantum.qubo · quantum.maxcut · quantum.routes · quantum.scenarios (Monte Carlo + amplitude estimation) · pqc.scan · quantum.grover · quantum.random</text>
-    <text x="40" y="419" fill="#9aa6c2" font-size="12.5">v0.3.3: write circuits in AlgoLang itself, <tspan fill="#e9c75a" font-family="Consolas, monospace">circuit Bell { qubits 2  h q0  cx q0, q1  measure }</tspan>, exported to OpenQASM. The simulator is exact: correct, not faster.</text>
-  </g>
+  <rect width="1280" height="930" fill="url(#bg)"/>
+  <rect width="1280" height="930" fill="url(#grid)"/>
+  <path d="M0 872 C 282 838, 576 910, 896 878 S 1160 846, 1280 870 L1280 930 L0 930 Z" fill="url(#wave)" opacity=".85"/><path d="M0 900 C 384 872, 704 924, 1024 896 S 1220 890, 1280 904 L1280 930 L0 930 Z" fill="#EADBB4" opacity=".55"/>
+  <rect x=".75" y=".75" width="1278.5" height="928.5" fill="none" stroke="#E4D3A6" stroke-width="1.5"/>
+  <rect width="1280" height="4" fill="url(#gold)"/>
+  <text x="40" y="40" fill="#9A7414" font-size="13" letter-spacing="2.6" font-weight="700">8 · QUANTUM AI</text>
+  <text x="40" y="72" fill="#14284B" font-size="26" font-weight="700">Quantum answers are budgeted, mitigated and verified</text>
+  <text x="40" y="96" fill="#46546F" font-size="16">Every run is checked before an agent acts, and every run is recorded, signed and replayable.</text>
+  
+<rect x="24.0" y="112.0" width="1232.0" height="470.0" rx="12" fill="#FFFFFF" stroke="#8C8C8C" stroke-width="1.2" stroke-dasharray="6 4"/>
+<text x="40" y="136" fill="#14284B" font-size="15" font-weight="700">(a) Quantum AI: a quantum answer is budgeted, mitigated and verified before an agent acts</text>
+<rect x="222" y="150" width="1020" height="168" rx="10" fill="#EDF3FB"/><text x="880" y="172" fill="#46546F" font-size="13" font-style="italic">before the run: budget, circuit, backend</text>
+<rect x="222" y="336" width="1020" height="196" rx="10" fill="#EEF6EA"/><text x="240" y="358" fill="#46546F" font-size="13" font-style="italic">after the run: verify and score</text>
+<rect x="44" y="160" width="160" height="170" rx="8" fill="#F1E9D6" stroke="#E4D3A6"/>
+<polygon points="62.0,180.0 71.0,171.0 171.0,171.0 162.0,180.0" fill="#bdc2c7" stroke="#64696e" stroke-width=".8"/><polygon points="162.0,180.0 171.0,171.0 171.0,203.0 162.0,212.0" fill="#6f747a" stroke="#64696e" stroke-width=".8"/><rect x="62.0" y="180.0" width="100.0" height="32.0" fill="#9AA1A9" stroke="#64696e" stroke-width="0.8"/><text x="112.0" y="201.0" fill="#fff" font-size="13.5" font-weight="700" text-anchor="middle">QUBO</text>
+<polygon points="62.0,226.0 71.0,217.0 171.0,217.0 162.0,226.0" fill="#bdc2c7" stroke="#64696e" stroke-width=".8"/><polygon points="162.0,226.0 171.0,217.0 171.0,249.0 162.0,258.0" fill="#6f747a" stroke="#64696e" stroke-width=".8"/><rect x="62.0" y="226.0" width="100.0" height="32.0" fill="#9AA1A9" stroke="#64696e" stroke-width="0.8"/><text x="112.0" y="247.0" fill="#fff" font-size="13.5" font-weight="700" text-anchor="middle">Hamiltonian</text>
+<polygon points="62.0,272.0 71.0,263.0 171.0,263.0 162.0,272.0" fill="#bdc2c7" stroke="#64696e" stroke-width=".8"/><polygon points="162.0,272.0 171.0,263.0 171.0,295.0 162.0,304.0" fill="#6f747a" stroke="#64696e" stroke-width=".8"/><rect x="62.0" y="272.0" width="100.0" height="32.0" fill="#9AA1A9" stroke="#64696e" stroke-width="0.8"/><text x="112.0" y="293.0" fill="#fff" font-size="13.5" font-weight="700" text-anchor="middle">search</text>
+<text x="124" y="350" fill="#14284B" font-size="13" text-anchor="middle">problem</text>
+<polygon points="250.0,200.0 259.0,191.0 351.0,191.0 342.0,200.0" fill="#75bfb6" stroke="#1b665d" stroke-width=".8"/><polygon points="342.0,200.0 351.0,191.0 351.0,261.0 342.0,270.0" fill="#1e7167" stroke="#1b665d" stroke-width=".8"/><rect x="250.0" y="200.0" width="92.0" height="70.0" fill="#2A9D8F" stroke="#1b665d" stroke-width="0.8"/><text x="296.0" y="235.0" fill="#fff" font-size="13.5" font-weight="700" text-anchor="middle">uncertain</text><text x="296.0" y="251.0" fill="#fff" fill-opacity=".9" font-size="11" text-anchor="middle">agent</text>
+<polygon points="392.0,200.0 401.0,191.0 493.0,191.0 484.0,200.0" fill="#e391a9" stroke="#8a384f" stroke-width=".8"/><polygon points="484.0,200.0 493.0,191.0 493.0,261.0 484.0,270.0" fill="#993e58" stroke="#8a384f" stroke-width=".8"/><rect x="392.0" y="200.0" width="92.0" height="70.0" fill="#D4567A" stroke="#8a384f" stroke-width="0.8"/><text x="438.0" y="235.0" fill="#fff" font-size="13.5" font-weight="700" text-anchor="middle">preflight</text><text x="438.0" y="251.0" fill="#fff" fill-opacity=".9" font-size="11" text-anchor="middle">QPU budget</text>
+<text x="438" y="294" fill="#46546F" font-size="11.5" text-anchor="middle">qubits ≤ limit</text>
+<polygon points="541.0,207.0 550.0,198.0 650.0,198.0 641.0,207.0" fill="#b49fd7" stroke="#5a467d" stroke-width=".8"/><polygon points="641.0,207.0 650.0,198.0 650.0,268.0 641.0,277.0" fill="#644e8b" stroke="#5a467d" stroke-width=".8"/><rect x="541.0" y="207.0" width="100.0" height="70.0" fill="#8B6CC1" stroke="#5a467d" stroke-width="0.8"/><polygon points="548.0,200.0 557.0,191.0 657.0,191.0 648.0,200.0" fill="#b49fd7" stroke="#5a467d" stroke-width=".8"/><polygon points="648.0,200.0 657.0,191.0 657.0,261.0 648.0,270.0" fill="#644e8b" stroke="#5a467d" stroke-width=".8"/><rect x="548.0" y="200.0" width="100.0" height="70.0" fill="#8B6CC1" stroke="#5a467d" stroke-width="0.8"/><text x="598.0" y="235.0" fill="#fff" font-size="13.5" font-weight="700" text-anchor="middle">circuit</text><text x="598.0" y="251.0" fill="#fff" fill-opacity=".9" font-size="11" text-anchor="middle">QAOA · VQE · Grover</text>
+<polygon points="820.0,186.0 829.0,177.0 1025.0,177.0 1016.0,186.0" fill="#89b6e4" stroke="#305c8b" stroke-width=".8"/><polygon points="1016.0,186.0 1025.0,177.0 1025.0,209.0 1016.0,218.0" fill="#35669a" stroke="#305c8b" stroke-width=".8"/><rect x="820.0" y="186.0" width="196.0" height="32.0" fill="#4A8ED6" stroke="#305c8b" stroke-width="0.8"/><text x="918.0" y="207.0" fill="#fff" font-size="13.5" font-weight="700" text-anchor="middle">exact state vector</text>
+<polygon points="820.0,228.0 829.0,219.0 1025.0,219.0 1016.0,228.0" fill="#89b6e4" stroke="#305c8b" stroke-width=".8"/><polygon points="1016.0,228.0 1025.0,219.0 1025.0,251.0 1016.0,260.0" fill="#35669a" stroke="#305c8b" stroke-width=".8"/><rect x="820.0" y="228.0" width="196.0" height="32.0" fill="#4A8ED6" stroke="#305c8b" stroke-width="0.8"/><text x="918.0" y="249.0" fill="#fff" font-size="13.5" font-weight="700" text-anchor="middle">noisy simulator</text>
+<text x="1036" y="249" fill="#46546F" font-size="11">device profile</text>
+<polygon points="820.0,270.0 829.0,261.0 1025.0,261.0 1016.0,270.0" fill="#89b6e4" stroke="#305c8b" stroke-width=".8"/><polygon points="1016.0,270.0 1025.0,261.0 1025.0,293.0 1016.0,302.0" fill="#35669a" stroke="#305c8b" stroke-width=".8"/><rect x="820.0" y="270.0" width="196.0" height="32.0" fill="#4A8ED6" stroke="#305c8b" stroke-width="0.8"/><text x="918.0" y="291.0" fill="#fff" font-size="13.5" font-weight="700" text-anchor="middle">IBM · Braket · Azure</text>
+<text x="1036" y="291" fill="#46546F" font-size="11">OpenQASM 2.0, one config line</text>
+<polygon points="1110.0,420.0 1119.0,411.0 1215.0,411.0 1206.0,420.0" fill="#bdc2c7" stroke="#64696e" stroke-width=".8"/><polygon points="1206.0,420.0 1215.0,411.0 1215.0,481.0 1206.0,490.0" fill="#6f747a" stroke="#64696e" stroke-width=".8"/><rect x="1110.0" y="420.0" width="96.0" height="70.0" fill="#9AA1A9" stroke="#64696e" stroke-width="0.8"/><text x="1158.0" y="455.0" fill="#fff" font-size="13.5" font-weight="700" text-anchor="middle">shot</text><text x="1158.0" y="471.0" fill="#fff" fill-opacity=".9" font-size="11" text-anchor="middle">counts</text>
+<polygon points="926.0,434.0 935.0,425.0 1031.0,425.0 1022.0,434.0" fill="#f0b894" stroke="#975e3a" stroke-width=".8"/><polygon points="1022.0,434.0 1031.0,425.0 1031.0,495.0 1022.0,504.0" fill="#a76841" stroke="#975e3a" stroke-width=".8"/><rect x="926.0" y="434.0" width="96.0" height="70.0" fill="#E8915A" stroke="#975e3a" stroke-width="0.8"/><polygon points="933.0,427.0 942.0,418.0 1038.0,418.0 1029.0,427.0" fill="#f0b894" stroke="#975e3a" stroke-width=".8"/><polygon points="1029.0,427.0 1038.0,418.0 1038.0,488.0 1029.0,497.0" fill="#a76841" stroke="#975e3a" stroke-width=".8"/><rect x="933.0" y="427.0" width="96.0" height="70.0" fill="#E8915A" stroke="#975e3a" stroke-width="0.8"/><polygon points="940.0,420.0 949.0,411.0 1045.0,411.0 1036.0,420.0" fill="#f0b894" stroke="#975e3a" stroke-width=".8"/><polygon points="1036.0,420.0 1045.0,411.0 1045.0,481.0 1036.0,490.0" fill="#a76841" stroke="#975e3a" stroke-width=".8"/><rect x="940.0" y="420.0" width="96.0" height="70.0" fill="#E8915A" stroke="#975e3a" stroke-width="0.8"/><text x="988.0" y="460.0" fill="#fff" font-size="13.5" font-weight="700" text-anchor="middle">mitigation</text>
+<text x="968" y="516" fill="#46546F" font-size="11.5" text-anchor="middle">readout inverse,</text><text x="968" y="531" fill="#46546F" font-size="11.5" text-anchor="middle">ZNE at λ = 1, 3, 5</text>
+<polygon points="770.0,420.0 779.0,411.0 875.0,411.0 866.0,420.0" fill="#e391a9" stroke="#8a384f" stroke-width=".8"/><polygon points="866.0,420.0 875.0,411.0 875.0,481.0 866.0,490.0" fill="#993e58" stroke="#8a384f" stroke-width=".8"/><rect x="770.0" y="420.0" width="96.0" height="70.0" fill="#D4567A" stroke="#8a384f" stroke-width="0.8"/><text x="818.0" y="460.0" fill="#fff" font-size="13.5" font-weight="700" text-anchor="middle">verification</text>
+<text x="818" y="516" fill="#46546F" font-size="11.5" text-anchor="middle">exact optimum</text><text x="818" y="531" fill="#46546F" font-size="11.5" text-anchor="middle">or proven bound</text>
+<rect x="578" y="410" width="140" height="86" rx="10" fill="#fff" stroke="#2A9D8F" stroke-width="1.6"/><text x="648" y="434" fill="#1b665d" font-size="13" font-weight="800" text-anchor="middle">VERIFIED</text><text x="648" y="453" fill="#1b665d" font-size="13" font-weight="800" text-anchor="middle">BOUNDED</text><text x="648" y="472" fill="#1b665d" font-size="13" font-weight="800" text-anchor="middle">UNCHECKED</text><text x="648" y="491" fill="#1b665d" font-size="13" font-weight="800" text-anchor="middle">GAP</text>
+<polygon points="420.0,420.0 429.0,411.0 525.0,411.0 516.0,420.0" fill="#94cf96" stroke="#3b763d" stroke-width=".8"/><polygon points="516.0,420.0 525.0,411.0 525.0,481.0 516.0,490.0" fill="#428244" stroke="#3b763d" stroke-width=".8"/><rect x="420.0" y="420.0" width="96.0" height="70.0" fill="#5BB55E" stroke="#3b763d" stroke-width="0.8"/><text x="468.0" y="455.0" fill="#fff" font-size="13.5" font-weight="700" text-anchor="middle">confidence</text><text x="468.0" y="471.0" fill="#fff" fill-opacity=".9" font-size="11" text-anchor="middle">c = b · F</text>
+<circle cx="340" cy="455" r="20" fill="#fff" stroke="#2F3B52" stroke-width="1.4"/><text x="340" y="461" fill="#14284B" font-size="17" font-weight="700" text-anchor="middle">≥</text>
+<rect x="232" y="390" width="62" height="28" rx="14" fill="#def0df" stroke="#5BB55E" stroke-width="1.4"/><text x="263" y="409" fill="#376d38" font-size="12.5" font-weight="700" text-anchor="middle">emit</text><rect x="232" y="490" width="62" height="28" rx="14" fill="#f7edd2" stroke="#D9A520" stroke-width="1.4"/><text x="263" y="509" fill="#775b12" font-size="12.5" font-weight="700" text-anchor="middle">person</text>
+<path id="q0" d="M204 245 L240 238" class="wire"/>
+<path id="q1" d="M351 235 L383 235" class="wire"/>
+<path id="q2" d="M493 235 L539 235" class="wire"/>
+<path id="q3" d="M657 235 C 740 235, 740 202, 811 202" class="wire"/>
+<path id="q4" d="M657 235 C 740 235, 740 244, 811 244" class="wire"/>
+<path id="q5" d="M657 235 C 740 235, 740 286, 811 286" class="wire"/>
+<path id="q6" d="M1010 304 C 1060 350, 1150 360, 1158 410" class="wire"/>
+<path id="q7" d="M1101 455 L1045 455" class="wire"/>
+<path id="q8" d="M931 455 L875 455" class="wire"/>
+<path id="q9" d="M761 455 L727 455" class="wire"/>
+<path id="q10" d="M578 455 L525 455" class="wire"/>
+<path id="q11" d="M411 455 L364 455" class="wire"/>
+<path id="q12" d="M322 445 L298 410" class="wire"/>
+<path id="q13" d="M322 465 L298 494" class="wire"/>
+<path d="M438 270 L438 280 M438 300 C 438 360, 760 360, 812 410" class="ctl"/><polygon points="438,312 446,320 438,328 430,320" fill="#5BB55E"/><text x="560" y="382" fill="#6f569a" font-size="11.5" font-style="italic">classical reference</text>
+<circle r="4.5" fill="#C9A227" stroke="#fff" stroke-width="1" filter="url(#soft)"><animateMotion dur="1.2s" begin="0.00s" repeatCount="indefinite"><mpath href="#q0"/></animateMotion></circle>
+<circle r="4.5" fill="#C9A227" stroke="#fff" stroke-width="1" filter="url(#soft)"><animateMotion dur="1.2s" begin="0.32s" repeatCount="indefinite"><mpath href="#q1"/></animateMotion></circle>
+<circle r="4.5" fill="#C9A227" stroke="#fff" stroke-width="1" filter="url(#soft)"><animateMotion dur="1.2s" begin="0.64s" repeatCount="indefinite"><mpath href="#q2"/></animateMotion></circle>
+<circle r="4.5" fill="#C9A227" stroke="#fff" stroke-width="1" filter="url(#soft)"><animateMotion dur="1.2s" begin="0.96s" repeatCount="indefinite"><mpath href="#q4"/></animateMotion></circle>
+<circle r="4.5" fill="#C9A227" stroke="#fff" stroke-width="1" filter="url(#soft)"><animateMotion dur="1.2s" begin="1.28s" repeatCount="indefinite"><mpath href="#q6"/></animateMotion></circle>
+<circle r="4.5" fill="#C9A227" stroke="#fff" stroke-width="1" filter="url(#soft)"><animateMotion dur="1.2s" begin="1.60s" repeatCount="indefinite"><mpath href="#q7"/></animateMotion></circle>
+<circle r="4.5" fill="#C9A227" stroke="#fff" stroke-width="1" filter="url(#soft)"><animateMotion dur="1.2s" begin="1.92s" repeatCount="indefinite"><mpath href="#q8"/></animateMotion></circle>
+<circle r="4.5" fill="#C9A227" stroke="#fff" stroke-width="1" filter="url(#soft)"><animateMotion dur="1.2s" begin="2.24s" repeatCount="indefinite"><mpath href="#q9"/></animateMotion></circle>
+<circle r="4.5" fill="#C9A227" stroke="#fff" stroke-width="1" filter="url(#soft)"><animateMotion dur="1.2s" begin="2.56s" repeatCount="indefinite"><mpath href="#q10"/></animateMotion></circle>
+<circle r="4.5" fill="#C9A227" stroke="#fff" stroke-width="1" filter="url(#soft)"><animateMotion dur="1.2s" begin="2.88s" repeatCount="indefinite"><mpath href="#q11"/></animateMotion></circle>
+<rect x="44" y="550" width="14" height="14" fill="#9AA1A9" stroke="#64696e" stroke-width=".6"/><text x="64" y="562" fill="#46546F" font-size="12.5">Problem, counts</text><rect x="183.0" y="550" width="14" height="14" fill="#2A9D8F" stroke="#1b665d" stroke-width=".6"/><text x="203.0" y="562" fill="#46546F" font-size="12.5">Agent</text><rect x="252.0" y="550" width="14" height="14" fill="#D4567A" stroke="#8a384f" stroke-width=".6"/><text x="272.0" y="562" fill="#46546F" font-size="12.5">Check</text><rect x="321.0" y="550" width="14" height="14" fill="#8B6CC1" stroke="#5a467d" stroke-width=".6"/><text x="341.0" y="562" fill="#46546F" font-size="12.5">Circuit</text><rect x="404.0" y="550" width="14" height="14" fill="#4A8ED6" stroke="#305c8b" stroke-width=".6"/><text x="424.0" y="562" fill="#46546F" font-size="12.5">Backend</text><rect x="487.0" y="550" width="14" height="14" fill="#E8915A" stroke="#975e3a" stroke-width=".6"/><text x="507.0" y="562" fill="#46546F" font-size="12.5">Error mitigation</text><rect x="633.0" y="550" width="14" height="14" fill="#5BB55E" stroke="#3b763d" stroke-width=".6"/><text x="653.0" y="562" fill="#46546F" font-size="12.5">Confidence</text><rect x="737.0" y="550" width="14" height="14" fill="#D9A520" stroke="#8d6b15" stroke-width=".6"/><text x="757.0" y="562" fill="#46546F" font-size="12.5">Human review</text>
+<path d="M610 590 L670 590 L670 604 L690 604 L640 628 L590 604 L610 604 Z" fill="#9AA1A9" class="pulse"/><text x="704" y="612" fill="#14284B" font-size="13">every run leaves a record</text>
+<rect x="24.0" y="640.0" width="1232.0" height="218.0" rx="12" fill="#FFFFFF" stroke="#8C8C8C" stroke-width="1.2" stroke-dasharray="6 4"/>
+<text x="40" y="664" fill="#14284B" font-size="15" font-weight="700">(b) Provenance, post-quantum signing and replay</text>
+<polygon points="60.0,712.0 69.0,703.0 159.0,703.0 150.0,712.0" fill="#bdc2c7" stroke="#64696e" stroke-width=".8"/><polygon points="150.0,712.0 159.0,703.0 159.0,767.0 150.0,776.0" fill="#6f747a" stroke="#64696e" stroke-width=".8"/><rect x="60.0" y="712.0" width="90.0" height="64.0" fill="#9AA1A9" stroke="#64696e" stroke-width="0.8"/><text x="105.0" y="744.0" fill="#fff" font-size="13.5" font-weight="700" text-anchor="middle">run</text><text x="105.0" y="760.0" fill="#fff" fill-opacity=".9" font-size="11" text-anchor="middle">record</text>
+<rect x="196" y="686" width="380" height="110" rx="8" fill="#F1E9D6" stroke="#E4D3A6"/><text x="386" y="714" fill="#14284B" font-size="13" text-anchor="middle">backend, device, calibration, depth, shots,</text><text x="386" y="729" fill="#14284B" font-size="13" text-anchor="middle">job id, QPU seconds and cost, fidelity,</text><text x="386" y="744" fill="#14284B" font-size="13" text-anchor="middle">status, confidence</text>
+<polygon points="633.0,719.0 642.0,710.0 738.0,710.0 729.0,719.0" fill="#89b6e4" stroke="#305c8b" stroke-width=".8"/><polygon points="729.0,719.0 738.0,710.0 738.0,774.0 729.0,783.0" fill="#35669a" stroke="#305c8b" stroke-width=".8"/><rect x="633.0" y="719.0" width="96.0" height="64.0" fill="#4A8ED6" stroke="#305c8b" stroke-width="0.8"/><polygon points="640.0,712.0 649.0,703.0 745.0,703.0 736.0,712.0" fill="#89b6e4" stroke="#305c8b" stroke-width=".8"/><polygon points="736.0,712.0 745.0,703.0 745.0,767.0 736.0,776.0" fill="#35669a" stroke="#305c8b" stroke-width=".8"/><rect x="640.0" y="712.0" width="96.0" height="64.0" fill="#4A8ED6" stroke="#305c8b" stroke-width="0.8"/><text x="688.0" y="749.0" fill="#fff" font-size="13.5" font-weight="700" text-anchor="middle">hash chain</text>
+<text x="684" y="808" fill="#14284B" font-size="13" text-anchor="middle" font-style="italic">h(i) = H( h(i−1) ‖ r(i) )</text>
+<polygon points="810.0,712.0 819.0,703.0 915.0,703.0 906.0,712.0" fill="#b49fd7" stroke="#5a467d" stroke-width=".8"/><polygon points="906.0,712.0 915.0,703.0 915.0,767.0 906.0,776.0" fill="#644e8b" stroke="#5a467d" stroke-width=".8"/><rect x="810.0" y="712.0" width="96.0" height="64.0" fill="#8B6CC1" stroke="#5a467d" stroke-width="0.8"/><text x="858.0" y="749.0" fill="#fff" font-size="13.5" font-weight="700" text-anchor="middle">signature</text>
+<text x="858" y="808" fill="#14284B" font-size="12.5" text-anchor="middle">Ed25519 + ML-DSA-65</text>
+<polygon points="980.0,712.0 989.0,703.0 1085.0,703.0 1076.0,712.0" fill="#94cf96" stroke="#3b763d" stroke-width=".8"/><polygon points="1076.0,712.0 1085.0,703.0 1085.0,767.0 1076.0,776.0" fill="#428244" stroke="#3b763d" stroke-width=".8"/><rect x="980.0" y="712.0" width="96.0" height="64.0" fill="#5BB55E" stroke="#3b763d" stroke-width="0.8"/><text x="1028.0" y="749.0" fill="#fff" font-size="13.5" font-weight="700" text-anchor="middle">replay</text>
+<text x="1028" y="808" fill="#14284B" font-size="12.5" text-anchor="middle">recorded counts, no QPU</text>
+<path id="r0" d="M159 744 L188 744" class="wire"/>
+<circle r="4.5" fill="#C9A227" stroke="#fff" stroke-width="1" filter="url(#soft)"><animateMotion dur="1.2s" begin="0.00s" repeatCount="indefinite"><mpath href="#r0"/></animateMotion></circle>
+<path id="r1" d="M576 744 L631 744" class="wire"/>
+<circle r="4.5" fill="#C9A227" stroke="#fff" stroke-width="1" filter="url(#soft)"><animateMotion dur="1.2s" begin="0.40s" repeatCount="indefinite"><mpath href="#r1"/></animateMotion></circle>
+<path id="r2" d="M745 744 L801 744" class="wire"/>
+<circle r="4.5" fill="#C9A227" stroke="#fff" stroke-width="1" filter="url(#soft)"><animateMotion dur="1.2s" begin="0.80s" repeatCount="indefinite"><mpath href="#r2"/></animateMotion></circle>
+<path id="r3" d="M915 744 L971 744" class="wire"/>
+<circle r="4.5" fill="#C9A227" stroke="#fff" stroke-width="1" filter="url(#soft)"><animateMotion dur="1.2s" begin="1.20s" repeatCount="indefinite"><mpath href="#r3"/></animateMotion></circle>
+<rect x="44" y="832" width="14" height="14" fill="#9AA1A9" stroke="#64696e" stroke-width=".6"/><text x="64" y="844" fill="#46546F" font-size="12.5">Record</text><rect x="120.0" y="832" width="14" height="14" fill="#4A8ED6" stroke="#305c8b" stroke-width=".6"/><text x="140.0" y="844" fill="#46546F" font-size="12.5">Chaining</text><rect x="210.0" y="832" width="14" height="14" fill="#8B6CC1" stroke="#5a467d" stroke-width=".6"/><text x="230.0" y="844" fill="#46546F" font-size="12.5">Signing</text><rect x="293.0" y="832" width="14" height="14" fill="#5BB55E" stroke="#3b763d" stroke-width=".6"/><text x="313.0" y="844" fill="#46546F" font-size="12.5">Reuse</text>
+  <text x="1240" y="916" fill="#9A7414" fill-opacity=".85" font-size="11" text-anchor="end">AlgoLang · AlgoProfessor AI R&amp;D Solutions</text>
 </svg>

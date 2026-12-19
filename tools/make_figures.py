@@ -1,4 +1,5 @@
-"""Generate AlgoLang's animated README figures (navy and gold, pure SVG, no dependencies).
+"""Generate AlgoLang's animated README figures (AlgoProfessor letterhead style: ivory paper, gold waves and
+coloured 3D blocks; pure SVG, no dependencies).
 
     python tools/make_figures.py          # writes docs/images/sections/*.svg and docs/images/apps/*.svg
 
@@ -21,9 +22,18 @@ sys.path.insert(0, str(ROOT))
 OUT = ROOT / "docs" / "images"
 W = 1280
 
-NAVY0, NAVY1, NAVY2, CARD = "#081428", "#0e2140", "#132c55", "#0f2547"
-GOLD, GOLD2, INK, SOFT, MUTED = "#c9a227", "#e9c75a", "#f4f1e8", "#c9b98a", "#9aa6c2"
-GREEN, RED, BLUE = "#6cc28a", "#e0705c", "#8fd3ff"
+# Letterhead palette: ivory paper, gold rules and waves, navy ink.
+PAPER0, PAPER1, PAPER2 = "#FFFEFA", "#FCF8EE", "#F7EFDC"
+WAVE1, WAVE2, RULE = "#EADBB4", "#F3E8CC", "#E4D3A6"
+NAVY0, NAVY1, NAVY2 = "#0E1B33", "#14284B", "#1F3A66"
+CARD, PANEL_B, PANEL_G = "#FFFFFF", "#EDF3FB", "#EEF6EA"
+GOLD, GOLD2, GOLDTXT = "#C9A227", "#B8901F", "#9A7414"
+INK, SOFT, MUTED = "#14284B", "#46546F", "#7A8496"
+GREEN, RED, BLUE = "#3E9B54", "#C8503C", "#4A8ED6"
+# Block colours, as in the AlgoLang paper figures.
+C_AGENT, C_CHECK, C_CIRC, C_BACK = "#2A9D8F", "#D4567A", "#8B6CC1", "#4A8ED6"
+C_MITI, C_CONF, C_HUMAN, C_GREY = "#E8915A", "#5BB55E", "#D9A520", "#9AA1A9"
+CYCLE = [C_AGENT, C_BACK, C_CHECK, C_CIRC, C_MITI, C_CONF, C_HUMAN]
 SANS = '"Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif'
 MONO = '"SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace'
 
@@ -54,56 +64,109 @@ def wrap(s, n, lines=2):
     return out
 
 
+def shade(col, f):
+    """Lighten (f > 0) or darken (f < 0) a #rrggbb colour."""
+    r, g, b = (int(col[i:i + 2], 16) for i in (1, 3, 5))
+    if f >= 0:
+        r, g, b = (round(c + (255 - c) * f) for c in (r, g, b))
+    else:
+        r, g, b = (round(c * (1 + f)) for c in (r, g, b))
+    return f"#{r:02x}{g:02x}{b:02x}"
+
+
+def block3d(x0, y0, w, h, col, d=9, front=None, dash=False):
+    """A 3D block: front face, lighter top, darker side (the paper-figure style)."""
+    fr = front or col
+    st = f' stroke-dasharray="5 3"' if dash else ""
+    return (f'<polygon points="{x0:.1f},{y0:.1f} {x0 + d:.1f},{y0 - d:.1f} {x0 + w + d:.1f},{y0 - d:.1f} {x0 + w:.1f},{y0:.1f}" '
+            f'fill="{shade(col, .35)}" stroke="{shade(col, -.35)}" stroke-width=".8"/>'
+            f'<polygon points="{x0 + w:.1f},{y0:.1f} {x0 + w + d:.1f},{y0 - d:.1f} {x0 + w + d:.1f},{y0 + h - d:.1f} {x0 + w:.1f},{y0 + h:.1f}" '
+            f'fill="{shade(col, -.28)}" stroke="{shade(col, -.35)}" stroke-width=".8"/>'
+            f'<rect x="{x0:.1f}" y="{y0:.1f}" width="{w:.1f}" height="{h:.1f}" fill="{fr}" stroke="{shade(col, -.35)}" '
+            f'stroke-width="{1.4 if dash else .8}"{st}/>')
+
+
+def panel(x0, y0, w, h, fill, label=""):
+    """A dashed rounded panel with an italic label, as in the paper figures."""
+    lab = (f'<text x="{x0 + 14:.1f}" y="{y0 + 20:.1f}" fill="{SOFT}" font-size="13" font-style="italic">{x(label)}</text>'
+           if label else "")
+    return (f'<rect x="{x0:.1f}" y="{y0:.1f}" width="{w:.1f}" height="{h:.1f}" rx="12" fill="{fill}" '
+            f'stroke="#8C8C8C" stroke-width="1.2" stroke-dasharray="6 4"/>{lab}')
+
+
+def legend_row(items, y, x0=40):
+    """Colour squares with labels, as in the paper figures' legends."""
+    out = []
+    for name, col in items:
+        out.append(f'<rect x="{x0}" y="{y - 10}" width="14" height="14" fill="{col}" stroke="{shade(col, -.35)}" stroke-width=".6"/>'
+                   f'<text x="{x0 + 20}" y="{y + 2}" fill="{SOFT}" font-size="12.5">{x(name)}</text>')
+        x0 += 34 + len(name) * 7.0
+    return "".join(out)
+
+
 # ───────────────────────────── shared frame ─────────────────────────────
 def frame(h, caption, title, subtitle="", body="", extra_css="", right=""):
     sub = f'<text x="40" y="96" fill="{SOFT}" font-size="16">{x(clip(subtitle, 120))}</text>' if subtitle else ""
+    # Letterhead waves along the bottom edge.
+    waves = (f'<path d="M0 {h - 58} C {W * .22:.0f} {h - 92}, {W * .45:.0f} {h - 20}, {W * .7:.0f} {h - 52} '
+             f'S {W - 120} {h - 84}, {W} {h - 60} L{W} {h} L0 {h} Z" fill="url(#wave)" opacity=".85"/>'
+             f'<path d="M0 {h - 30} C {W * .3:.0f} {h - 58}, {W * .55:.0f} {h - 6}, {W * .8:.0f} {h - 34} '
+             f'S {W - 60} {h - 40}, {W} {h - 26} L{W} {h} L0 {h} Z" fill="{WAVE1}" opacity=".55"/>')
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {h}" width="{W}" height="{h}" role="img" aria-label="{x(title)}">
   <title>{x(title)}</title>
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{NAVY0}"/><stop offset=".6" stop-color="{NAVY1}"/><stop offset="1" stop-color="{NAVY2}"/></linearGradient>
-    <linearGradient id="gold" x1="0" x2="1"><stop offset="0" stop-color="{GOLD2}"/><stop offset="1" stop-color="{GOLD}"/></linearGradient>
-    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="{GOLD}" stroke-opacity=".06"/></pattern>
-    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{PAPER0}"/><stop offset=".6" stop-color="{PAPER1}"/><stop offset="1" stop-color="{PAPER2}"/></linearGradient>
+    <linearGradient id="wave" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{WAVE2}"/><stop offset="1" stop-color="{WAVE1}"/></linearGradient>
+    <linearGradient id="gold" x1="0" x2="1"><stop offset="0" stop-color="#E2C35C"/><stop offset="1" stop-color="{GOLD}"/></linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="{GOLD}" stroke-opacity=".07"/></pattern>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#2F3B52"/></marker>
+    <marker id="arrc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="{C_CIRC}"/></marker>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="lift" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#8a6d1f" flood-opacity=".16"/></filter>
   </defs>
   <style>
     text {{ font-family: {SANS}; }}
     .mono {{ font-family: {MONO}; }}
-    .wire {{ fill: none; stroke: {GOLD}; stroke-width: 2; stroke-dasharray: 6 6; animation: dash 1.1s linear infinite; }}
-    .ctl {{ fill: none; stroke: {BLUE}; stroke-opacity: .55; stroke-width: 1.4; stroke-dasharray: 3 5; animation: dash 2.2s linear infinite; }}
-    .card {{ fill: {CARD}; stroke: {GOLD}; stroke-opacity: .75; stroke-width: 1.4; }}
+    .wire {{ fill: none; stroke: #2F3B52; stroke-width: 1.6; marker-end: url(#arr); }}
+    .flow {{ fill: none; stroke: {GOLD}; stroke-width: 1.6; stroke-dasharray: 6 6; animation: dash 1.1s linear infinite; }}
+    .ctl {{ fill: none; stroke: {C_CIRC}; stroke-opacity: .8; stroke-width: 1.4; stroke-dasharray: 3 4; marker-end: url(#arrc); animation: dash 2.2s linear infinite; }}
+    .card {{ fill: {CARD}; stroke: {RULE}; stroke-width: 1.2; filter: url(#lift); }}
     .glow {{ animation: glow 3.6s ease-in-out infinite; }}
     .rise {{ animation: rise 1.2s cubic-bezier(.2,.8,.2,1) both; }}
     .fade {{ opacity: 0; animation: fade 7s ease-in-out infinite; }}
     .pulse {{ animation: pulse 2.4s ease-in-out infinite; }}
     @keyframes dash {{ to {{ stroke-dashoffset: -24; }} }}
-    @keyframes glow {{ 0%, 100% {{ stroke-opacity: .35; }} 50% {{ stroke-opacity: 1; }} }}
+    @keyframes glow {{ 0%, 100% {{ stroke-opacity: .2; }} 50% {{ stroke-opacity: .9; }} }}
     @keyframes rise {{ from {{ transform: translateY(12px); }} to {{ transform: none; }} }}
     @keyframes fade {{ 0%, 6% {{ opacity: 0; }} 14%, 88% {{ opacity: 1; }} 100% {{ opacity: 0; }} }}
-    @keyframes pulse {{ 0%, 100% {{ opacity: .55; }} 50% {{ opacity: 1; }} }}
+    @keyframes pulse {{ 0%, 100% {{ opacity: .6; }} 50% {{ opacity: 1; }} }}
     {extra_css}
     @media (prefers-reduced-motion: reduce) {{ * {{ animation: none !important; }} .fade {{ opacity: 1; }} }}
   </style>
   <rect width="{W}" height="{h}" fill="url(#bg)"/>
   <rect width="{W}" height="{h}" fill="url(#grid)"/>
+  {waves}
+  <rect x=".75" y=".75" width="{W - 1.5}" height="{h - 1.5}" fill="none" stroke="{RULE}" stroke-width="1.5"/>
   <rect width="{W}" height="4" fill="url(#gold)"/>
-  <text x="40" y="40" fill="{GOLD}" font-size="13" letter-spacing="2.6" font-weight="700">{x(caption.upper())}</text>
+  <text x="40" y="40" fill="{GOLDTXT}" font-size="13" letter-spacing="2.6" font-weight="700">{x(caption.upper())}</text>
   <text x="40" y="72" fill="{INK}" font-size="26" font-weight="700">{x(clip(title, 80))}</text>
   {sub}
   {right}
 {body}
-  <text x="{W - 40}" y="{h - 14}" fill="{MUTED}" fill-opacity=".7" font-size="11" text-anchor="end">AlgoLang · AlgoProfessor AI R&amp;D Solutions</text>
+  <text x="{W - 40}" y="{h - 14}" fill="{GOLDTXT}" fill-opacity=".85" font-size="11" text-anchor="end">AlgoLang · AlgoProfessor AI R&amp;D Solutions</text>
 </svg>
 '''
 
 
 def dot(path_id, delay=0.0, dur=1.6, color=None):
-    return (f'<circle r="4.5" fill="{color or "#ffe08a"}" filter="url(#soft)"><animateMotion dur="{dur}s" '
+    return (f'<circle r="4.5" fill="{color or GOLD}" stroke="#fff" stroke-width="1" filter="url(#soft)"><animateMotion dur="{dur}s" '
             f'begin="{delay:.2f}s" repeatCount="indefinite"><mpath href="#{path_id}"/></animateMotion></circle>')
 
 
-def badge(cx, cy, n):
-    return (f'<circle cx="{cx}" cy="{cy}" r="15" fill="url(#gold)"/>'
-            f'<text x="{cx}" y="{cy + 5}" fill="{NAVY1}" font-size="13.5" font-weight="800" text-anchor="middle">{x(n)}</text>')
+def badge(cx, cy, n, col=C_AGENT):
+    """A small numbered 3D block."""
+    return (block3d(cx - 13, cy - 11, 26, 24, col, d=6) +
+            f'<text x="{cx}" y="{cy + 6}" fill="#fff" font-size="13" font-weight="800" text-anchor="middle">{x(n)}</text>')
 
 
 # ───────────────────────────── layouts ─────────────────────────────
@@ -114,24 +177,26 @@ def cards(spec, cols=None):
     gap, top = 18, 124 if spec.get("subtitle") else 100
     cw = (W - 80 - gap * (cols - 1)) / cols
     ch = spec.get("card_h", 118)
-    h = top + rows * (ch + gap) + 30
+    h = top + rows * (ch + gap) + 44
     chars = int((cw - 34) / 7.6)
     out = []
     for i, it in enumerate(items):
         r, c = divmod(i, cols)
         x0, y0 = 40 + c * (cw + gap), top + r * (ch + gap)
+        col = CYCLE[i % len(CYCLE)]
         delay = (i * 0.12) % 3.6
         out.append(f'<g class="rise" style="animation-delay:{i * 0.08:.2f}s">')
-        out.append(f'<rect x="{x0:.1f}" y="{y0}" width="{cw:.1f}" height="{ch}" rx="12" class="card"/>')
-        out.append(f'<rect x="{x0:.1f}" y="{y0}" width="{cw:.1f}" height="{ch}" rx="12" fill="none" stroke="{GOLD2}" '
-                   f'stroke-width="1.6" class="glow" style="animation-delay:{delay:.2f}s"/>')
-        out.append(badge(x0 + 26, y0 + 28, it.get("n", i + 1)))
-        out.append(f'<text x="{x0 + 50:.1f}" y="{y0 + 33}" fill="{INK}" font-size="16" font-weight="700">'
+        out.append(f'<rect x="{x0:.1f}" y="{y0}" width="{cw:.1f}" height="{ch}" rx="10" class="card"/>')
+        out.append(f'<rect x="{x0:.1f}" y="{y0}" width="{cw:.1f}" height="5" rx="2" fill="{col}"/>')
+        out.append(f'<rect x="{x0:.1f}" y="{y0}" width="{cw:.1f}" height="{ch}" rx="10" fill="none" stroke="{col}" '
+                   f'stroke-width="1.4" class="glow" style="animation-delay:{delay:.2f}s"/>')
+        out.append(badge(x0 + 24, y0 + 30, it.get("n", i + 1), col))
+        out.append(f'<text x="{x0 + 50:.1f}" y="{y0 + 35}" fill="{INK}" font-size="16" font-weight="700">'
                    f'{x(clip(it["t"], int((cw - 62) / 8.6)))}</text>')
         for j, line in enumerate(wrap(it.get("d", ""), chars, spec.get("lines", 3))):
-            out.append(f'<text x="{x0 + 18:.1f}" y="{y0 + 62 + j * 19}" fill="{SOFT}" font-size="13.5">{x(line)}</text>')
+            out.append(f'<text x="{x0 + 18:.1f}" y="{y0 + 64 + j * 19}" fill="{SOFT}" font-size="13.5">{x(line)}</text>')
         if it.get("tag"):
-            out.append(f'<text x="{x0 + cw - 14:.1f}" y="{y0 + ch - 12}" fill="{GOLD2}" font-size="12" '
+            out.append(f'<text x="{x0 + cw - 14:.1f}" y="{y0 + ch - 12}" fill="{shade(col, -.25)}" font-size="12" '
                        f'text-anchor="end" class="mono">{x(it["tag"])}</text>')
         out.append("</g>")
     return frame(h, spec["caption"], spec["title"], spec.get("subtitle", ""), "\n".join(out))
@@ -140,33 +205,34 @@ def cards(spec, cols=None):
 def pipeline(spec):
     steps = spec["steps"]
     n = len(steps)
-    top = 132 if spec.get("subtitle") else 110
-    gap = 46
-    bw = (W - 80 - gap * (n - 1)) / n
+    top = 142 if spec.get("subtitle") else 120
+    gap = 52
+    d = 10
+    bw = (W - 80 - d - gap * (n - 1)) / n
     bh = spec.get("box_h", 152)
-    h = top + bh + (70 if spec.get("note") else 40)
+    h = top + bh + (84 if spec.get("note") else 56)
     out, paths, dots = [], [], []
     for i, st in enumerate(steps):
         x0 = 40 + i * (bw + gap)
+        col = CYCLE[i % len(CYCLE)]
         out.append(f'<g class="rise" style="animation-delay:{i * 0.12:.2f}s">')
-        out.append(f'<rect x="{x0:.1f}" y="{top}" width="{bw:.1f}" height="{bh}" rx="12" class="card"/>')
-        out.append(badge(x0 + 24, top + 26, i + 1))
-        out.append(f'<text x="{x0 + 46:.1f}" y="{top + 31}" fill="{INK}" font-size="15.5" font-weight="700">'
-                   f'{x(clip(st[0], int((bw - 56) / 8.4)))}</text>')
+        out.append(block3d(x0, top, bw, bh, col, d=d, front=shade(col, .86)))
+        out.append(f'<rect x="{x0:.1f}" y="{top}" width="{bw:.1f}" height="40" fill="{col}"/>')
+        out.append(f'<text x="{x0 + 14:.1f}" y="{top + 26}" fill="#fff" font-size="15.5" font-weight="700">'
+                   f'{i + 1} · {x(clip(st[0], int((bw - 40) / 8.4)))}</text>')
         for j, line in enumerate(wrap(st[1], int((bw - 28) / 7.4), 4)):
-            out.append(f'<text x="{x0 + 16:.1f}" y="{top + 60 + j * 18}" fill="{SOFT}" font-size="13">{x(line)}</text>')
+            out.append(f'<text x="{x0 + 14:.1f}" y="{top + 64 + j * 18}" fill="{INK}" font-size="13">{x(line)}</text>')
         if len(st) > 2 and st[2]:
-            out.append(f'<text x="{x0 + 16:.1f}" y="{top + bh - 14}" fill="{GOLD2}" font-size="12" class="mono">'
+            out.append(f'<text x="{x0 + 14:.1f}" y="{top + bh - 14}" fill="{shade(col, -.3)}" font-size="12" class="mono">'
                        f'{x(clip(st[2], int((bw - 24) / 7.2)))}</text>')
         out.append("</g>")
         if i < n - 1:
-            a, b, y = x0 + bw + 4, x0 + bw + gap - 4, top + bh / 2
+            a, b, y = x0 + bw + d + 4, x0 + bw + gap - 4, top + bh / 2
             pid = f"p{i}"
             paths.append(f'<path id="{pid}" d="M{a:.1f} {y} L{b:.1f} {y}" class="wire"/>')
-            paths.append(f'<path d="M{b - 7:.1f} {y - 5} L{b:.1f} {y} L{b - 7:.1f} {y + 5}" fill="none" stroke="{GOLD}" stroke-width="2"/>')
             dots.append(dot(pid, i * 0.35, 1.1))
     if spec.get("note"):
-        out.append(f'<text x="40" y="{top + bh + 40}" fill="{MUTED}" font-size="14">{x(spec["note"])}</text>')
+        out.append(f'<text x="40" y="{top + bh + 40}" fill="{SOFT}" font-size="14">{x(spec["note"])}</text>')
     return frame(h, spec["caption"], spec["title"], spec.get("subtitle", ""), "\n".join(out + paths + dots))
 
 
@@ -175,106 +241,103 @@ def terminal(spec):
     top = 112 if spec.get("subtitle") else 96
     lh = 27
     th = 44 + lh * len(lines) + 22
-    h = top + th + 34
+    h = top + th + 50
     n = len(lines)
     cycle = max(8.0, n * 0.7 + 3)
     css = f".tl {{ animation: type {cycle:.1f}s ease-out infinite both; }} " \
           f"@keyframes type {{ 0% {{ opacity: 0; }} 3% {{ opacity: 1; }} 94% {{ opacity: 1; }} 100% {{ opacity: 0; }} }} " \
           f"@media (prefers-reduced-motion: reduce) {{ .tl {{ opacity: 1; }} }}"
-    out = [f'<rect x="40" y="{top}" width="{W - 80}" height="{th}" rx="12" fill="#050d1d" stroke="{GOLD}" stroke-opacity=".5"/>',
-           f'<circle cx="64" cy="{top + 20}" r="6" fill="{RED}"/><circle cx="84" cy="{top + 20}" r="6" fill="{GOLD2}"/>'
-           f'<circle cx="104" cy="{top + 20}" r="6" fill="{GREEN}"/>',
+    out = [f'<rect x="40" y="{top}" width="{W - 80}" height="{th}" rx="12" fill="{NAVY0}" stroke="{GOLD}" stroke-opacity=".6" filter="url(#lift)"/>',
+           f'<circle cx="64" cy="{top + 20}" r="6" fill="#e0705c"/><circle cx="84" cy="{top + 20}" r="6" fill="#e9c75a"/>'
+           f'<circle cx="104" cy="{top + 20}" r="6" fill="#6cc28a"/>',
            f'<text x="126" y="{top + 25}" fill="#7f8db0" font-size="13" class="mono">{x(spec.get("window", "terminal"))}</text>']
     for i, (cmd, comment) in enumerate(lines):
         y = top + 60 + i * lh
         delay = i * (cycle - 3) / n
         is_out = cmd.startswith("→")
-        body = (f'<tspan fill="{GREEN}">{x(cmd)}</tspan>' if is_out else
-                f'<tspan fill="{GOLD2}">$ </tspan><tspan fill="#e8e4d8">{x(cmd)}</tspan>')
+        body = (f'<tspan fill="#6cc28a">{x(cmd)}</tspan>' if is_out else
+                f'<tspan fill="#e9c75a">$ </tspan><tspan fill="#e8e4d8">{x(cmd)}</tspan>')
         if comment:
             body += f'<tspan fill="#6f7d9e">   # {x(comment)}</tspan>'
         out.append(f'<text x="64" y="{y}" font-size="15" class="mono tl" style="animation-delay:{delay:.2f}s" '
                    f'xml:space="preserve">{body}</text>')
-    out.append(f'<rect x="64" y="{top + 60 + n * lh - 14}" width="10" height="18" fill="{GOLD2}" class="pulse"/>')
+    out.append(f'<rect x="64" y="{top + 60 + n * lh - 14}" width="10" height="18" fill="#e9c75a" class="pulse"/>')
     return frame(h, spec["caption"], spec["title"], spec.get("subtitle", ""), "\n".join(out), css)
 
 
 def bars(spec):
     data = spec["bars"]
-    top = 128 if spec.get("subtitle") else 106
-    bh, gap = 38, 16
-    h = top + len(data) * (bh + gap) + 50
+    top = 136 if spec.get("subtitle") else 114
+    bh, gap = 34, 20
+    h = top + len(data) * (bh + gap) + 64
     mx = max(v for _, v, _ in data)
-    lw, scale = 190, (W - 80 - 190 - 330) / mx
-    css = "".join(f".b{i} {{ animation: grow{i} 4.5s cubic-bezier(.2,.8,.2,1) infinite; }} "
-                  f"@keyframes grow{i} {{ 0% {{ width: 0; }} 30%, 85% {{ width: {v * scale:.0f}px; }} 100% {{ width: 0; }} }}"
-                  for i, (_, v, _) in enumerate(data))
+    lw, scale = 190, (W - 80 - 190 - 340) / mx
+    css = ".bar { transform-box: fill-box; transform-origin: left center; animation: grow 4.5s cubic-bezier(.2,.8,.2,1) infinite; } " \
+          "@keyframes grow { 0% { transform: scaleX(0); } 30%, 85% { transform: scaleX(1); } 100% { transform: scaleX(0); } }"
     out = []
     for i, (label, v, ex) in enumerate(data):
         y = top + i * (bh + gap)
-        out.append(f'<text x="40" y="{y + 25}" fill="{INK}" font-size="16" font-weight="700">{x(label)}</text>')
-        out.append(f'<rect x="{40 + lw}" y="{y}" width="{mx * scale:.0f}" height="{bh}" rx="8" fill="{CARD}" stroke="{GOLD}" stroke-opacity=".25"/>')
-        out.append(f'<rect x="{40 + lw}" y="{y}" width="{v * scale:.0f}" height="{bh}" rx="8" fill="url(#gold)" class="b{i}" '
-                   f'style="animation-delay:{i * 0.15:.2f}s"/>')
-        out.append(f'<text x="{40 + lw + mx * scale + 16:.0f}" y="{y + 25}" fill="{GOLD2}" font-size="18" font-weight="800">{v}</text>')
-        out.append(f'<text x="{40 + lw + mx * scale + 56:.0f}" y="{y + 25}" fill="{SOFT}" font-size="14">{x(clip(ex, 34))}</text>')
+        col = CYCLE[i % len(CYCLE)]
+        out.append(f'<text x="40" y="{y + 23}" fill="{INK}" font-size="16" font-weight="700">{x(label)}</text>')
+        out.append(f'<rect x="{40 + lw}" y="{y}" width="{mx * scale:.0f}" height="{bh}" fill="{CARD}" stroke="{RULE}"/>')
+        out.append(f'<g class="bar" style="animation-delay:{i * 0.15:.2f}s">{block3d(40 + lw, y, v * scale, bh, col, d=8)}</g>')
+        out.append(f'<text x="{40 + lw + mx * scale + 22:.0f}" y="{y + 23}" fill="{shade(col, -.25)}" font-size="18" font-weight="800">{v}</text>')
+        out.append(f'<text x="{40 + lw + mx * scale + 62:.0f}" y="{y + 23}" fill="{SOFT}" font-size="14">{x(clip(ex, 34))}</text>')
     if spec.get("note"):
-        out.append(f'<text x="40" y="{h - 26}" fill="{MUTED}" font-size="14">{x(spec["note"])}</text>')
+        out.append(f'<text x="40" y="{h - 34}" fill="{SOFT}" font-size="14">{x(spec["note"])}</text>')
     return frame(h, spec["caption"], spec["title"], spec.get("subtitle", ""), "\n".join(out), css)
 
 
 def layers(spec):
     rows = spec["layers"]
-    top = 126 if spec.get("subtitle") else 104
-    lh, gap = 58, 12
-    h = top + len(rows) * (lh + gap) + 40
-    out = [f'<path id="drop" d="M{W - 90} {top - 6} L{W - 90} {top + len(rows) * (lh + gap) - gap + 6}" class="wire"/>']
+    top = 134 if spec.get("subtitle") else 112
+    lh, gap = 54, 16
+    h = top + len(rows) * (lh + gap) + 48
+    out = [f'<path id="drop" d="M{W - 90} {top - 6} L{W - 90} {top + len(rows) * (lh + gap) - gap + 6}" class="flow"/>']
     for i, (name, desc, code) in enumerate(rows):
         y = top + i * (lh + gap)
         inset = i * 18
+        col = CYCLE[i % len(CYCLE)]
+        w = W - 190 - 2 * inset
         out.append(f'<g class="rise" style="animation-delay:{i * 0.1:.2f}s">')
-        out.append(f'<rect x="{40 + inset}" y="{y}" width="{W - 180 - 2 * inset}" height="{lh}" rx="10" class="card"/>')
-        out.append(f'<rect x="{40 + inset}" y="{y}" width="6" height="{lh}" rx="3" fill="url(#gold)"/>')
-        out.append(f'<text x="{62 + inset}" y="{y + 25}" fill="{INK}" font-size="16" font-weight="700">{x(name)}</text>')
-        out.append(f'<text x="{62 + inset}" y="{y + 46}" fill="{SOFT}" font-size="13.5">{x(clip(desc, 92))}</text>')
+        out.append(block3d(40 + inset, y, w, lh, col, d=9, front=shade(col, .88)))
+        out.append(f'<rect x="{40 + inset}" y="{y}" width="8" height="{lh}" fill="{col}"/>')
+        out.append(f'<text x="{62 + inset}" y="{y + 23}" fill="{INK}" font-size="16" font-weight="700">{x(name)}</text>')
+        out.append(f'<text x="{62 + inset}" y="{y + 43}" fill="{SOFT}" font-size="13.5">{x(clip(desc, 92))}</text>')
         if code:
-            out.append(f'<text x="{W - 160 - inset}" y="{y + 35}" fill="{GOLD2}" font-size="13" text-anchor="end" class="mono">{x(code)}</text>')
+            out.append(f'<text x="{40 + inset + w - 16}" y="{y + 33}" fill="{shade(col, -.3)}" font-size="13" text-anchor="end" class="mono">{x(code)}</text>')
         out.append("</g>")
     out.append(dot("drop", 0, 3.2))
     out.append(dot("drop", 1.6, 3.2))
-    out.append(f'<text x="{W - 90}" y="{top - 14}" fill="{GOLD2}" font-size="12" text-anchor="middle">every call</text>')
+    out.append(f'<text x="{W - 90}" y="{top - 14}" fill="{GOLDTXT}" font-size="12" text-anchor="middle">every call</text>')
     return frame(h, spec["caption"], spec["title"], spec.get("subtitle", ""), "\n".join(out))
 
 
 def timeline(spec):
     vs = spec["versions"]
     top = 150 if spec.get("subtitle") else 128
-    h = top + 230
+    h = top + 244
     n = len(vs)
     step = (W - 120) / (n - 1)
     cur = next(i for i, v in enumerate(vs) if v[2] == "current")
     y = top + 40
-    out = [f'<line x1="60" y1="{y}" x2="{W - 60}" y2="{y}" stroke="{GOLD}" stroke-opacity=".25" stroke-width="4"/>',
+    out = [f'<line x1="60" y1="{y}" x2="{W - 60}" y2="{y}" stroke="{RULE}" stroke-width="4"/>',
            f'<path id="tl" d="M60 {y} L{60 + cur * step:.0f} {y}" stroke="url(#gold)" stroke-width="4" fill="none"/>',
            dot("tl", 0, 3.0)]
     for i, (ver, theme, status) in enumerate(vs):
         cx = 60 + i * step
-        col = {"done": GOLD, "current": GOLD2, "next": BLUE}.get(status, MUTED)
-        r = 13 if status == "current" else 9
-        out.append(f'<circle cx="{cx:.0f}" cy="{y}" r="{r}" fill="{col if status in ("done", "current") else NAVY1}" '
-                   f'stroke="{col}" stroke-width="2.5"/>')
+        col = {"done": C_AGENT, "current": C_HUMAN, "next": C_BACK}.get(status, C_GREY)
         if status == "current":
-            out.append(f'<circle cx="{cx:.0f}" cy="{y}" r="22" fill="none" stroke="{GOLD2}" stroke-width="2" class="pulse"/>')
+            out.append(f'<circle cx="{cx:.0f}" cy="{y}" r="22" fill="none" stroke="{C_HUMAN}" stroke-width="2" class="pulse"/>')
+        s_ = 22 if status == "current" else 16
+        out.append(block3d(cx - s_ / 2, y - s_ / 2, s_, s_, col, d=5))
         out.append(f'<text x="{cx:.0f}" y="{y - 26}" fill="{INK}" font-size="15" font-weight="800" text-anchor="middle">{x(ver)}</text>')
         ty = y + 44 + (i % 2) * 64
-        out.append(f'<line x1="{cx:.0f}" y1="{y + 14}" x2="{cx:.0f}" y2="{ty - 16}" stroke="{col}" stroke-opacity=".4"/>')
+        out.append(f'<line x1="{cx:.0f}" y1="{y + 14}" x2="{cx:.0f}" y2="{ty - 16}" stroke="{col}" stroke-opacity=".5"/>')
         for j, line in enumerate(wrap(theme, 18, 3)):
-            out.append(f'<text x="{cx:.0f}" y="{ty + j * 17}" fill="{SOFT if status != "current" else GOLD2}" '
-                       f'font-size="13" text-anchor="middle">{x(line)}</text>')
-    legend = [("released", GOLD), ("current", GOLD2), ("next", BLUE), ("planned", MUTED)]
-    for i, (k, c) in enumerate(legend):
-        out.append(f'<circle cx="{60 + i * 130}" cy="{h - 30}" r="6" fill="{c}"/>'
-                   f'<text x="{72 + i * 130}" y="{h - 25}" fill="{MUTED}" font-size="13">{k}</text>')
+            out.append(f'<text x="{cx:.0f}" y="{ty + j * 17}" fill="{SOFT if status != "current" else GOLDTXT}" '
+                       f'font-size="13" font-weight="{700 if status == "current" else 400}" text-anchor="middle">{x(line)}</text>')
+    out.append(legend_row([("released", C_AGENT), ("current", C_HUMAN), ("next", C_BACK), ("planned", C_GREY)], h - 40, 60))
     return frame(h, spec["caption"], spec["title"], spec.get("subtitle", ""), "\n".join(out))
 
 
@@ -364,19 +427,21 @@ def app_figure(app: str, prog_path: Path):
     layer, pos, cols = layout_flow(nodes, edges)
     L = max(layer.values()) + 1
     maxrows = max(len(c) for c in cols.values())
-    top = 140
-    rowh = 84
+    top = 150
+    rowh = 92
     area = max(maxrows * rowh, 200)
-    h = top + area + 112
-    cw = (W - 80) / L
-    bw = max(104, min(196, cw - 34))
-    cx = {i: 40 + (layer[i] + 0.5) * cw for i in kinds}
-    cy = {i: top + area / 2 + pos[i] * rowh for i in kinds}
+    h = top + area + 132
+    D = 8
+    cw = (W - 100) / L
+    bw = max(100, min(186, cw - 44))
+    cx = {i: 50 + (layer[i] + 0.5) * cw for i in kinds}
+    cy = {i: top + 20 + area / 2 + pos[i] * rowh for i in kinds}
 
     def port(i, side):
         k = kinds[i][2]
-        half = {"cond": 24, "emit": 17, "input": bw / 2}.get(k, bw / 2)
-        return cx[i] + (half if side == "out" else -half), cy[i]
+        half = {"cond": 24, "emit": 17}.get(k, bw / 2)
+        extra = D if side == "out" and k not in ("cond",) else 0
+        return cx[i] + (half + extra if side == "out" else -half - 3), cy[i]
 
     paths, dots, shapes = [], [], []
     data_i = 0
@@ -394,27 +459,29 @@ def app_figure(app: str, prog_path: Path):
 
     n_agents = n_dec = 0
     tools, human, unc = set(), 0, 0
-    lab_chars = int((bw - 22) / 8.3)
+    lab_chars = int((bw - 18) / 8.3)
     for i, (nid, label, kind, sub) in enumerate(nodes):
         X, Y = cx[nid], cy[nid]
         d = f'style="animation-delay:{0.05 * i:.2f}s"'
         if kind == "input":
-            shapes.append(f'<g class="rise" {d}><rect x="{X - bw / 2:.1f}" y="{Y - 21:.1f}" width="{bw:.1f}" height="42" rx="21" '
-                          f'fill="{NAVY0}" stroke="{GOLD2}" stroke-width="1.6"/>'
-                          f'<text x="{X:.1f}" y="{Y - 2:.1f}" fill="{INK}" font-size="14.5" font-weight="700" text-anchor="middle">{x(clip(label, lab_chars))}</text>'
-                          f'<text x="{X:.1f}" y="{Y + 13:.1f}" fill="{SOFT}" font-size="11" text-anchor="middle">input</text></g>')
+            stack = "".join(block3d(X - bw / 2 + k * 4, Y - 21 - k * 4, bw - 8, 42, C_GREY, d=6)
+                            for k in (2, 1))
+            shapes.append(f'<g class="rise" {d}>{stack}{block3d(X - bw / 2, Y - 21, bw - 8, 42, C_GREY, d=6, front="#F4F1EA")}'
+                          f'<text x="{X - 4:.1f}" y="{Y - 2:.1f}" fill="{INK}" font-size="14.5" font-weight="700" text-anchor="middle">{x(clip(label, lab_chars))}</text>'
+                          f'<text x="{X - 4:.1f}" y="{Y + 13:.1f}" fill="{SOFT}" font-size="11" text-anchor="middle">input</text></g>')
         elif kind == "cond":
             n_dec += 1
             ctext = clip(label[3:] if label.startswith("if ") else label, int(cw / 6.4))
-            shapes.append(f'<g class="rise" {d}><polygon points="{X},{Y - 24} {X + 24},{Y} {X},{Y + 24} {X - 24},{Y}" '
-                          f'fill="{CARD}" stroke="{GOLD2}" stroke-width="1.8"/>'
-                          f'<text x="{X:.1f}" y="{Y + 4:.1f}" fill="{GOLD2}" font-size="12" font-weight="800" text-anchor="middle">if</text>'
-                          f'<rect x="{X - len(ctext) * 3.6 - 6:.1f}" y="{Y - 46:.1f}" width="{len(ctext) * 7.2 + 12:.1f}" height="19" rx="5" '
-                          f'fill="{NAVY0}" fill-opacity=".92" stroke="{GOLD}" stroke-opacity=".35"/>'
-                          f'<text x="{X:.1f}" y="{Y - 32:.1f}" fill="{SOFT}" font-size="11.5" text-anchor="middle" class="mono">{x(ctext)}</text></g>')
+            shapes.append(f'<g class="rise" {d}><polygon points="{X + 4},{Y - 20} {X + 28},{Y + 4} {X + 4},{Y + 28} {X - 20},{Y + 4}" fill="{shade(C_CHECK, -.3)}"/>'
+                          f'<polygon points="{X},{Y - 24} {X + 24},{Y} {X},{Y + 24} {X - 24},{Y}" '
+                          f'fill="{C_CHECK}" stroke="{shade(C_CHECK, -.35)}" stroke-width="1"/>'
+                          f'<text x="{X:.1f}" y="{Y + 4:.1f}" fill="#fff" font-size="12" font-weight="800" text-anchor="middle">if</text>'
+                          f'<rect x="{X - len(ctext) * 3.6 - 6:.1f}" y="{Y - 50:.1f}" width="{len(ctext) * 7.2 + 12:.1f}" height="19" rx="4" '
+                          f'fill="#FFFFFF" stroke="{C_CHECK}" stroke-opacity=".55"/>'
+                          f'<text x="{X:.1f}" y="{Y - 36:.1f}" fill="{shade(C_CHECK, -.35)}" font-size="11.5" text-anchor="middle" class="mono">{x(ctext)}</text></g>')
         elif kind == "emit":
-            shapes.append(f'<g {d}><circle cx="{X:.1f}" cy="{Y:.1f}" r="17" fill="url(#gold)" class="pulse"/>'
-                          f'<text x="{X:.1f}" y="{Y + 4:.1f}" fill="{NAVY1}" font-size="10.5" font-weight="800" text-anchor="middle">emit</text></g>')
+            shapes.append(f'<g {d} class="pulse">{block3d(X - 17, Y - 15, 34, 30, C_CONF, d=6)}'
+                          f'<text x="{X:.1f}" y="{Y + 4:.1f}" fill="#fff" font-size="10.5" font-weight="800" text-anchor="middle">emit</text></g>')
         else:
             n_agents += 1
             ag = find_agent(prog, label)
@@ -428,23 +495,21 @@ def app_figure(app: str, prog_path: Path):
             unc += is_u
             short = label.split(".")[-1]
             line2 = (f"uses {uses[0]}" + (f" +{len(uses) - 1}" if len(uses) > 1 else "")) if uses else \
-                    (sub.replace("→ ", "→ ") if sub and sub != "→ emit" else (ag.role if ag and ag.role else ""))
-            stroke = GOLD if kind != "branch" else GOLD2
-            dash = ' stroke-dasharray="5 3"' if kind == "branch" else ""
-            shapes.append(f'<g class="rise" {d}><rect x="{X - bw / 2:.1f}" y="{Y - 25:.1f}" width="{bw:.1f}" height="50" rx="10" '
-                          f'fill="{CARD}" stroke="{stroke}" stroke-width="1.6"{dash}/>'
-                          f'<text x="{X:.1f}" y="{Y - 4:.1f}" fill="{INK}" font-size="14.5" font-weight="700" text-anchor="middle">{x(clip(short, lab_chars))}</text>'
-                          f'<text x="{X:.1f}" y="{Y + 13:.1f}" fill="{SOFT}" font-size="11" text-anchor="middle">{x(clip(line2, int((bw - 12) / 6.2)))}</text>')
+                    (sub if sub and sub != "→ emit" else (ag.role if ag and ag.role else ""))
+            col = C_BACK if kind == "branch" else C_AGENT
+            shapes.append(f'<g class="rise" {d}>{block3d(X - bw / 2, Y - 25, bw, 50, col, d=D)}'
+                          f'<text x="{X:.1f}" y="{Y - 4:.1f}" fill="#fff" font-size="14.5" font-weight="700" text-anchor="middle">{x(clip(short, lab_chars))}</text>'
+                          f'<text x="{X:.1f}" y="{Y + 13:.1f}" fill="#fff" fill-opacity=".88" font-size="11" text-anchor="middle">{x(clip(line2, int((bw - 12) / 6.2)))}</text>')
             bx = X + bw / 2
             if kind == "par":
-                shapes.append(f'<text x="{X - bw / 2 + 8:.1f}" y="{Y - 30:.1f}" fill="{GOLD2}" font-size="11" font-weight="800">PAR</text>')
+                shapes.append(f'<text x="{X - bw / 2:.1f}" y="{Y - 38:.1f}" fill="{shade(C_AGENT, -.3)}" font-size="11" font-weight="800">PAR</text>')
             if is_u:
                 n = pol.get("samples", "")
-                shapes.append(f'<rect x="{bx - 54:.1f}" y="{Y - 36:.1f}" width="50" height="17" rx="8.5" fill="{BLUE}"/>'
-                              f'<text x="{bx - 29:.1f}" y="{Y - 24:.1f}" fill="{NAVY1}" font-size="10" font-weight="800" text-anchor="middle">~ ×{n or "N"}</text>')
+                shapes.append(f'<rect x="{bx - 54:.1f}" y="{Y - 44:.1f}" width="50" height="17" rx="8.5" fill="{C_CIRC}"/>'
+                              f'<text x="{bx - 29:.1f}" y="{Y - 32:.1f}" fill="#fff" font-size="10" font-weight="800" text-anchor="middle">~ ×{n or "N"}</text>')
             if is_h:
-                shapes.append(f'<g class="pulse"><rect x="{bx - (112 if is_u else 58):.1f}" y="{Y - 36:.1f}" width="54" height="17" rx="8.5" fill="{GOLD}"/>'
-                              f'<text x="{bx - (85 if is_u else 31):.1f}" y="{Y - 24:.1f}" fill="{NAVY1}" font-size="10" font-weight="800" text-anchor="middle">⚑ human</text></g>')
+                shapes.append(f'<g class="pulse"><rect x="{bx - (112 if is_u else 58):.1f}" y="{Y - 44:.1f}" width="54" height="17" rx="8.5" fill="{C_HUMAN}"/>'
+                              f'<text x="{bx - (85 if is_u else 31):.1f}" y="{Y - 32:.1f}" fill="#fff" font-size="10" font-weight="800" text-anchor="middle">⚑ human</text></g>')
             shapes.append("</g>")
 
     plural = (lambda n, w: f"{n} {w}{'' if n == 1 else 's'}")
@@ -466,33 +531,27 @@ def app_figure(app: str, prog_path: Path):
         chips.append("PII masked")
     if any(pl.get("explain") == "evidence" for pl in pols):
         chips.append("explained")
-    risk_color = {"high": "#e0705c", "limited": "#e9c75a", "minimal": "#6cc28a"}
+    risk_color = {"high": RED, "limited": GOLD2, "minimal": GREEN}
     right, cx0 = [], 40
     for c in chips:
         w = 16 + len(c) * 7.3
         col = risk_color.get(c.split(" ")[0], GOLD) if c.endswith(" risk") else GOLD
-        txt = col if c.endswith(" risk") else "#f1dc94"
-        right.append(f'<rect x="{cx0:.0f}" y="{top - 30}" width="{w:.0f}" height="24" rx="12" fill="{col}" fill-opacity=".13" '
-                     f'stroke="{col}" stroke-opacity=".75"/><text x="{cx0 + w / 2:.0f}" y="{top - 13}" fill="{txt}" '
-                     f'font-size="12.5" font-weight="{700 if c.endswith(" risk") else 400}" text-anchor="middle">{x(c)}</text>')
+        txt = shade(col, -.3) if c.endswith(" risk") else GOLDTXT
+        right.append(f'<rect x="{cx0:.0f}" y="{108}" width="{w:.0f}" height="24" rx="12" fill="{col}" fill-opacity=".12" '
+                     f'stroke="{col}" stroke-opacity=".8"/><text x="{cx0 + w / 2:.0f}" y="{125}" fill="{txt}" '
+                     f'font-size="12.5" font-weight="{700 if c.endswith(" risk") else 500}" text-anchor="middle">{x(c)}</text>')
         cx0 += w + 10
-    ly = h - 62
-    leg = [("agent", f'<rect x="0" y="-9" width="26" height="18" rx="5" fill="{CARD}" stroke="{GOLD}"/>'),
-           ("branch agent", f'<rect x="0" y="-9" width="26" height="18" rx="5" fill="{CARD}" stroke="{GOLD2}" stroke-dasharray="4 2"/>'),
-           ("decision", f'<polygon points="13,-10 24,0 13,10 2,0" fill="{CARD}" stroke="{GOLD2}"/>'),
-           ("uncertain (sampled)", f'<rect x="0" y="-8" width="26" height="16" rx="8" fill="{BLUE}"/>'),
-           ("human gate", f'<rect x="0" y="-8" width="26" height="16" rx="8" fill="{GOLD}"/>'),
-           ("data", f'<path d="M0 0 L26 0" class="wire"/>'),
-           ("control", f'<path d="M0 0 L26 0" class="ctl"/>')]
-    lx = 40
-    legend = []
-    for name, g in leg:
-        legend.append(f'<g transform="translate({lx},{ly})">{g}<text x="34" y="5" fill="{MUTED}" font-size="12.5">{x(name)}</text></g>')
-        lx += 48 + len(name) * 7.2
+    pnl = panel(30, top - 6, W - 60, area + 52, PANEL_B, "data flow: every agent call, decision and result, drawn from the program")
+    ly = h - 66
+    legend = [legend_row([("input", C_GREY), ("agent", C_AGENT), ("branch agent", C_BACK), ("decision", C_CHECK),
+                          ("uncertain (sampled)", C_CIRC), ("human gate", C_HUMAN), ("emit", C_CONF)], ly)]
+    lx = 40 + sum(34 + len(n) * 7.0 for n in ("input", "agent", "branch agent", "decision", "uncertain (sampled)", "human gate", "emit"))
+    legend.append(f'<g transform="translate({lx:.0f},{ly - 3})"><path d="M0 0 L26 0" class="wire"/><text x="34" y="5" fill="{SOFT}" font-size="12.5">data</text>'
+                  f'<path d="M84 0 L110 0" class="ctl"/><text x="118" y="5" fill="{SOFT}" font-size="12.5">control</text></g>')
     rel = prog_path.relative_to(ROOT).as_posix()
-    legend.append(f'<text x="40" y="{h - 38}" fill="{MUTED}" fill-opacity=".85" font-size="12">Drawn automatically from '
-                  f'{x(rel)} by tools/make_figures.py — the figure always matches the code.</text>')
-    body = "\n".join(right + paths + shapes + dots + legend)
+    legend.append(f'<text x="40" y="{h - 40}" fill="{MUTED}" font-size="12">Drawn automatically from '
+                  f'{x(rel)} by tools/make_figures.py, so the figure always matches the code.</text>')
+    body = "\n".join(right + [pnl] + paths + shapes + dots + legend)
     return frame(h, app.replace("-", " "), title, desc, body)
 
 
@@ -633,60 +692,162 @@ SECTIONS = {
 
 
 def realtime_figure():
-    """§7: AlgoPulse™, drawn by hand-tuned coordinates."""
-    css = (".lane {{ animation: slide 3s linear infinite; }} .lane2 {{ animation-duration: 2.4s; }} .lane3 {{ animation-duration: 3.6s; }} "
-           "@keyframes slide {{ from {{ transform: translateX(-56px); }} to {{ transform: none; }} }}").replace("{{", "{").replace("}}", "}")
-    h = 470
+    """§7: AlgoPulse™, drawn by hand-tuned coordinates, in the 3D-block style."""
+    css = (".lane { animation: slide 3s linear infinite; } .lane2 { animation-duration: 2.4s; } .lane3 { animation-duration: 3.6s; } "
+           "@keyframes slide { from { transform: translateX(-56px); } to { transform: none; } }")
+    h = 500
     p = []
-    p.append('<defs><path id="i1" d="M228 178 C 280 178, 280 214, 316 214"/><path id="i2" d="M228 260 L 316 260"/>'
-             '<path id="i3" d="M228 342 C 280 342, 280 306, 316 306"/><path id="m" d="M596 260 L 660 260"/>'
-             '<path id="o1" d="M912 260 C 950 260, 950 170, 980 170"/><path id="o2" d="M912 260 L 980 260"/>'
-             '<path id="o3" d="M912 260 C 950 260, 950 350, 980 350"/></defs>')
+    p.append(panel(28, 108, 222, 292, PANEL_G, "producers"))
+    p.append(panel(300, 108, 640, 292, PANEL_B, "AlgoPulse™ bus and the stream block"))
+    p.append(panel(966, 108, 290, 292, "#FBF3E4", "result topics"))
+    p.append('<defs><path id="i1" d="M220 188 C 268 188, 268 224, 316 224"/><path id="i2" d="M220 270 L 316 270"/>'
+             '<path id="i3" d="M220 352 C 268 352, 268 316, 316 316"/><path id="m" d="M606 270 L 660 270"/>'
+             '<path id="o1" d="M922 270 C 950 270, 950 180, 984 180"/><path id="o2" d="M922 270 L 984 270"/>'
+             '<path id="o3" d="M922 270 C 950 270, 950 360, 984 360"/></defs>')
     p.append('<use href="#i1" class="wire"/><use href="#i2" class="wire"/><use href="#i3" class="wire"/><use href="#m" class="wire"/>'
              f'<use href="#o1" class="wire" style="stroke:{GREEN}"/><use href="#o2" class="wire"/><use href="#o3" class="wire" style="stroke:{RED}"/>')
-    for i, (t, s) in enumerate([("Order system", "order intents"), ("SIEM / EDR", "security alerts"), ("Apps & sensors", "claims · tickets · IoT")]):
-        y = 152 + i * 82
-        p.append(f'<rect x="40" y="{y}" width="188" height="52" rx="9" class="card"/><text x="58" y="{y + 23}" fill="{INK}" font-size="15" '
-                 f'font-weight="700">{x(t)}</text><text x="58" y="{y + 41}" fill="{SOFT}" font-size="12">{x(s)}</text>')
-    p.append(f'<text x="40" y="136" fill="{GOLD}" font-size="12" letter-spacing="2.4" font-weight="700">PRODUCERS</text>')
-    p.append(f'<rect x="316" y="132" width="280" height="250" rx="12" fill="{CARD}" stroke="{GOLD2}" stroke-width="2"/>'
-             f'<text x="336" y="160" fill="{GOLD2}" font-size="17" font-weight="800">AlgoPulse™ bus</text>'
-             f'<text x="336" y="180" fill="{SOFT}" font-size="12">append-only · durable · numbered offsets</text>')
+    for i, ((t, s), col) in enumerate(zip([("Order system", "order intents"), ("SIEM / EDR", "security alerts"),
+                                            ("Apps & sensors", "claims · tickets · IoT")], (C_GREY, C_GREY, C_GREY))):
+        y = 162 + i * 82
+        p.append(block3d(44, y, 168, 52, col, d=8, front="#F4F1EA") +
+                 f'<text x="60" y="{y + 23}" fill="{INK}" font-size="15" font-weight="700">{x(t)}</text>'
+                 f'<text x="60" y="{y + 41}" fill="{SOFT}" font-size="12">{x(s)}</text>')
+    p.append(block3d(316, 152, 280, 232, C_BACK, d=10, front=shade(C_BACK, .88)) +
+             f'<rect x="316" y="152" width="280" height="40" fill="{C_BACK}"/>'
+             f'<text x="332" y="178" fill="#fff" font-size="17" font-weight="800">AlgoPulse™ bus</text>'
+             f'<text x="332" y="210" fill="{SOFT}" font-size="12">append-only · durable · numbered offsets</text>')
     for j, cls in enumerate(["lane", "lane lane2", "lane lane3"]):
-        y = 196 + j * 46
-        p.append(f'<rect x="336" y="{y}" width="240" height="30" rx="5" fill="{NAVY0}"/>')
-        cells = "".join(f'<rect x="{348 + k * 56}" y="{y + 6}" width="44" height="18" rx="3" fill="{GOLD2}" fill-opacity="{0.95 - k * 0.18:.2f}"/>'
+        y = 222 + j * 40
+        p.append(f'<rect x="332" y="{y}" width="246" height="28" rx="4" fill="#fff" stroke="{shade(C_BACK, .4)}"/>')
+        cells = "".join(f'<rect x="{344 + k * 56}" y="{y + 5}" width="44" height="18" rx="3" fill="{C_BACK}" fill-opacity="{0.95 - k * 0.17:.2f}"/>'
                         for k in range(5))
-        p.append(f'<g><svg x="336" y="{y}" width="240" height="30" viewBox="336 {y} 240 30" overflow="hidden">'
+        p.append(f'<g><svg x="332" y="{y}" width="246" height="28" viewBox="332 {y} 246 28" overflow="hidden">'
                  f'<g class="{cls}">{cells}</g></svg></g>')
-    p.append(f'<text x="336" y="348" fill="{SOFT}" font-size="12">orders.intent · soc.alerts · …</text>'
-             f'<text x="336" y="368" fill="{SOFT}" font-size="12">local folder, or algo pulse serve (token)</text>')
-    p.append(f'<rect x="660" y="132" width="252" height="250" rx="12" fill="{CARD}" stroke="{GOLD}" stroke-width="1.6"/>'
-             f'<text x="680" y="160" fill="{INK}" font-size="17" font-weight="800">stream block</text>'
-             f'<text x="680" y="180" fill="{SOFT}" font-size="12">consumer group · max in flight 8</text>'
-             f'<text x="680" y="210" fill="#e8e4d8" font-size="12.5" class="mono">map order = event.order</text>'
-             f'<text x="680" y="230" fill="#e8e4d8" font-size="12.5" class="mono">key event.order_id</text>'
-             f'<rect x="680" y="246" width="212" height="56" rx="8" fill="{NAVY0}" stroke="{GOLD}" stroke-opacity=".4"/>'
-             f'<text x="692" y="268" fill="{INK}" font-size="13.5" font-weight="700">flow main → agents</text>'
-             f'<text x="692" y="288" fill="{SOFT}" font-size="12">policies · budgets · human gate</text>'
-             f'<text x="680" y="328" fill="{SOFT}" font-size="12">audit chain + trace per event</text>'
-             f'<text x="680" y="348" fill="{SOFT}" font-size="12">dedupe by key · at-least-once</text>'
-             f'<text x="680" y="368" fill="{SOFT}" font-size="12">offset committed after results</text>')
-    for k, (t, s, c, tc) in enumerate([("orders.decisions", "ok · completed decisions", GREEN, "#bff0cd"),
-                                       ("orders.review", "escalated · a person decides", GOLD2, "#ffe7a3"),
-                                       ("orders.dlq", "invalid · blocked · failed", RED, "#ffc2b6")]):
-        y = 142 + k * 90
-        p.append(f'<rect x="980" y="{y}" width="260" height="56" rx="10" fill="{CARD}" stroke="{c}" stroke-width="1.6"/>'
-                 f'<text x="998" y="{y + 24}" fill="{tc}" font-size="15" font-weight="700">{x(t)}</text>'
-                 f'<text x="998" y="{y + 43}" fill="{SOFT}" font-size="12">{x(s)}</text>')
-    for d_, (pid, dl, col) in enumerate([("i1", 0, None), ("i2", .5, None), ("i3", .9, None), ("m", .2, None),
-                                         ("o1", 0, "#9be7b0"), ("o2", .45, None), ("o3", .9, "#ff9a86")]):
+    p.append(f'<text x="332" y="358" fill="{SOFT}" font-size="12">orders.intent · soc.alerts · …</text>'
+             f'<text x="332" y="374" fill="{SOFT}" font-size="12">local folder, or algo pulse serve (token)</text>')
+    p.append(block3d(660, 152, 252, 232, C_AGENT, d=10, front=shade(C_AGENT, .88)) +
+             f'<rect x="660" y="152" width="252" height="40" fill="{C_AGENT}"/>'
+             f'<text x="676" y="178" fill="#fff" font-size="17" font-weight="800">stream block</text>'
+             f'<text x="676" y="210" fill="{SOFT}" font-size="12">consumer group · max in flight 8</text>'
+             f'<text x="676" y="232" fill="{INK}" font-size="12.5" class="mono">map order = event.order</text>'
+             f'<text x="676" y="250" fill="{INK}" font-size="12.5" class="mono">key event.order_id</text>'
+             f'<rect x="676" y="262" width="220" height="50" rx="6" fill="#fff" stroke="{C_AGENT}" stroke-opacity=".6"/>'
+             f'<text x="688" y="283" fill="{INK}" font-size="13.5" font-weight="700">flow main → agents</text>'
+             f'<text x="688" y="301" fill="{SOFT}" font-size="12">policies · budgets · human gate</text>'
+             f'<text x="676" y="334" fill="{SOFT}" font-size="12">audit chain + trace per event</text>'
+             f'<text x="676" y="352" fill="{SOFT}" font-size="12">dedupe by key · at-least-once</text>'
+             f'<text x="676" y="370" fill="{SOFT}" font-size="12">offset committed after results</text>')
+    for k, (t, s, c) in enumerate([("orders.decisions", "ok · completed decisions", C_CONF),
+                                   ("orders.review", "escalated · a person decides", C_HUMAN),
+                                   ("orders.dlq", "invalid · blocked · failed", C_CHECK)]):
+        y = 152 + k * 90
+        p.append(block3d(988, y, 244, 56, c, d=8) +
+                 f'<text x="1004" y="{y + 24}" fill="#fff" font-size="15" font-weight="700">{x(t)}</text>'
+                 f'<text x="1004" y="{y + 43}" fill="#fff" fill-opacity=".9" font-size="12">{x(s)}</text>')
+    for pid, dl, col in [("i1", 0, None), ("i2", .5, None), ("i3", .9, None), ("m", .2, None),
+                         ("o1", 0, C_CONF), ("o2", .45, None), ("o3", .9, C_CHECK)]:
         p.append(dot(pid, dl, 1.3, col))
-    p.append(f'<text x="40" y="{h - 44}" fill="{MUTED}" font-size="13">Nothing to install beyond AlgoLang. The compiler checks every stream (E122): '
+    p.append(f'<text x="40" y="{h - 72}" fill="{SOFT}" font-size="13">Nothing to install beyond AlgoLang. The compiler checks every stream (E122): '
              f'the flow and its inputs exist, mappings read from the event,</text>'
-             f'<text x="40" y="{h - 26}" fill="{MUTED}" font-size="13">and no result topic is the source topic. Every event ends in exactly one result topic.</text>')
+             f'<text x="40" y="{h - 54}" fill="{SOFT}" font-size="13">and no result topic is the source topic. Every event ends in exactly one result topic.</text>')
     return frame(h, "7 · Real-time events", "AlgoPulse™: AlgoLang's built-in event engine",
                  "algo stream program.algo --pulse   ·   algo pulse serve   ·   algo pulse topics", "\n".join(p), css)
+
+
+def quantum_figure():
+    """§8: Quantum AI, in the style of the AlgoLang paper's figure: (a) budget, run, mitigate and verify;
+    (b) provenance, post-quantum signing and replay."""
+    h = 930
+    p = []
+
+    def blk(x0, y0, w, hh, col, title, sub="", n=1, tc="#fff"):
+        out = "".join(block3d(x0 - k * 7, y0 + k * 7, w, hh, col, d=9) for k in range(n - 1, 0, -1))
+        out += block3d(x0, y0, w, hh, col, d=9)
+        out += f'<text x="{x0 + w / 2:.1f}" y="{y0 + hh / 2 + (0 if sub else 5):.1f}" fill="{tc}" font-size="13.5" font-weight="700" text-anchor="middle">{x(title)}</text>'
+        if sub:
+            out += f'<text x="{x0 + w / 2:.1f}" y="{y0 + hh / 2 + 16:.1f}" fill="{tc}" fill-opacity=".9" font-size="11" text-anchor="middle">{x(sub)}</text>'
+        return out
+
+    def note(x0, y0, lines, anchor="start", col=None, size=11.5):
+        return "".join(f'<text x="{x0}" y="{y0 + i * 15}" fill="{col or SOFT}" font-size="{size}" text-anchor="{anchor}">{x(t)}</text>'
+                       for i, t in enumerate(lines))
+
+    # (a) outer panel and its two inner panels
+    p.append(panel(24, 112, W - 48, 470, "#FFFFFF", ""))
+    p.append(f'<text x="40" y="136" fill="{INK}" font-size="15" font-weight="700">(a) Quantum AI: a quantum answer is budgeted, mitigated and verified before an agent acts</text>')
+    p.append(f'<rect x="222" y="150" width="1020" height="168" rx="10" fill="{PANEL_B}"/>'
+             f'<text x="880" y="172" fill="{SOFT}" font-size="13" font-style="italic">before the run: budget, circuit, backend</text>')
+    p.append(f'<rect x="222" y="336" width="1020" height="196" rx="10" fill="{PANEL_G}"/>'
+             f'<text x="240" y="358" fill="{SOFT}" font-size="13" font-style="italic">after the run: verify and score</text>')
+    # problem box
+    p.append(f'<rect x="44" y="160" width="160" height="170" rx="8" fill="#F1E9D6" stroke="{RULE}"/>')
+    for k, t in enumerate(("QUBO", "Hamiltonian", "search")):
+        p.append(blk(62, 180 + k * 46, 100, 32, C_GREY, t, tc=INK if False else "#fff"))
+    p.append(f'<text x="124" y="350" fill="{INK}" font-size="13" text-anchor="middle">problem</text>')
+    # before the run
+    p.append(blk(250, 200, 92, 70, C_AGENT, "uncertain", "agent"))
+    p.append(blk(392, 200, 92, 70, C_CHECK, "preflight", "QPU budget"))
+    p.append(note(438, 294, ["qubits ≤ limit"], "middle"))
+    p.append(blk(548, 200, 100, 70, C_CIRC, "circuit", "QAOA · VQE · Grover", n=2))
+    for k, (t, s) in enumerate([("exact state vector", ""), ("noisy simulator", "device profile"),
+                                ("IBM · Braket · Azure", "OpenQASM 2.0, one config line")]):
+        p.append(blk(820, 186 + k * 42, 196, 32, C_BACK, t))
+        if s:
+            p.append(f'<text x="1036" y="{186 + k * 42 + 21}" fill="{SOFT}" font-size="11">{x(s)}</text>')
+    # after the run (right to left)
+    p.append(blk(1110, 420, 96, 70, C_GREY, "shot", "counts"))
+    p.append(blk(940, 420, 96, 70, C_MITI, "mitigation", "", n=3))
+    p.append(note(968, 516, ["readout inverse,", "ZNE at λ = 1, 3, 5"], "middle"))
+    p.append(blk(770, 420, 96, 70, C_CHECK, "verification", ""))
+    p.append(note(818, 516, ["exact optimum", "or proven bound"], "middle"))
+    p.append(f'<rect x="578" y="410" width="140" height="86" rx="10" fill="#fff" stroke="{C_AGENT}" stroke-width="1.6"/>' +
+             "".join(f'<text x="648" y="{434 + i * 19}" fill="{shade(C_AGENT, -.35)}" font-size="13" font-weight="800" text-anchor="middle">{t}</text>'
+                     for i, t in enumerate(("VERIFIED", "BOUNDED", "UNCHECKED", "GAP"))))
+    p.append(blk(420, 420, 96, 70, C_CONF, "confidence", "c = b · F"))
+    p.append(f'<circle cx="340" cy="455" r="20" fill="#fff" stroke="#2F3B52" stroke-width="1.4"/>'
+             f'<text x="340" y="461" fill="{INK}" font-size="17" font-weight="700" text-anchor="middle">≥</text>')
+    p.append(f'<rect x="232" y="390" width="62" height="28" rx="14" fill="{shade(C_CONF, .8)}" stroke="{C_CONF}" stroke-width="1.4"/>'
+             f'<text x="263" y="409" fill="{shade(C_CONF, -.4)}" font-size="12.5" font-weight="700" text-anchor="middle">emit</text>'
+             f'<rect x="232" y="490" width="62" height="28" rx="14" fill="{shade(C_HUMAN, .8)}" stroke="{C_HUMAN}" stroke-width="1.4"/>'
+             f'<text x="263" y="509" fill="{shade(C_HUMAN, -.45)}" font-size="12.5" font-weight="700" text-anchor="middle">person</text>')
+    # wires (paths with ids for the moving dots)
+    wires = [("q0", "M204 245 L240 238"), ("q1", "M351 235 L383 235"), ("q2", "M493 235 L539 235"),
+             ("q3", "M657 235 C 740 235, 740 202, 811 202"), ("q4", "M657 235 C 740 235, 740 244, 811 244"),
+             ("q5", "M657 235 C 740 235, 740 286, 811 286"),
+             ("q6", "M1010 304 C 1060 350, 1150 360, 1158 410"), ("q7", "M1101 455 L1045 455"),
+             ("q8", "M931 455 L875 455"), ("q9", "M761 455 L727 455"), ("q10", "M578 455 L525 455"),
+             ("q11", "M411 455 L364 455"), ("q12", "M322 445 L298 410"), ("q13", "M322 465 L298 494")]
+    for pid, d_ in wires:
+        p.append(f'<path id="{pid}" d="{d_}" class="wire"/>')
+    p.append(f'<path d="M438 270 L438 280 M438 300 C 438 360, 760 360, 812 410" class="ctl"/>'
+             f'<polygon points="438,312 446,320 438,328 430,320" fill="{C_CONF}"/>'
+             f'<text x="560" y="382" fill="{shade(C_CIRC, -.2)}" font-size="11.5" font-style="italic">classical reference</text>')
+    for i, pid in enumerate(["q0", "q1", "q2", "q4", "q6", "q7", "q8", "q9", "q10", "q11"]):
+        p.append(dot(pid, i * 0.32, 1.2))
+    p.append(legend_row([("Problem, counts", C_GREY), ("Agent", C_AGENT), ("Check", C_CHECK), ("Circuit", C_CIRC),
+                         ("Backend", C_BACK), ("Error mitigation", C_MITI), ("Confidence", C_CONF), ("Human review", C_HUMAN)], 560, 44))
+    # big arrow between the panels
+    p.append(f'<path d="M610 590 L670 590 L670 604 L690 604 L640 628 L590 604 L610 604 Z" fill="{C_GREY}" class="pulse"/>'
+             f'<text x="704" y="612" fill="{INK}" font-size="13">every run leaves a record</text>')
+    # (b) provenance
+    p.append(panel(24, 640, W - 48, 218, "#FFFFFF", ""))
+    p.append(f'<text x="40" y="664" fill="{INK}" font-size="15" font-weight="700">(b) Provenance, post-quantum signing and replay</text>')
+    p.append(blk(60, 712, 90, 64, C_GREY, "run", "record"))
+    p.append(f'<rect x="196" y="686" width="380" height="110" rx="8" fill="#F1E9D6" stroke="{RULE}"/>' +
+             note(386, 714, ["backend, device, calibration, depth, shots,", "job id, QPU seconds and cost, fidelity,",
+                             "status, confidence"], "middle", INK, 13))
+    p.append(blk(640, 712, 96, 64, C_BACK, "hash chain", "", n=2))
+    p.append(f'<text x="684" y="808" fill="{INK}" font-size="13" text-anchor="middle" font-style="italic">h(i) = H( h(i−1) ‖ r(i) )</text>')
+    p.append(blk(810, 712, 96, 64, C_CIRC, "signature", ""))
+    p.append(f'<text x="858" y="808" fill="{INK}" font-size="12.5" text-anchor="middle">Ed25519 + ML-DSA-65</text>')
+    p.append(blk(980, 712, 96, 64, C_CONF, "replay", ""))
+    p.append(f'<text x="1028" y="808" fill="{INK}" font-size="12.5" text-anchor="middle">recorded counts, no QPU</text>')
+    for pid, d_ in [("r0", "M159 744 L188 744"), ("r1", "M576 744 L631 744"), ("r2", "M745 744 L801 744"), ("r3", "M915 744 L971 744")]:
+        p.append(f'<path id="{pid}" d="{d_}" class="wire"/>')
+        p.append(dot(pid, int(pid[1]) * 0.4, 1.2))
+    p.append(legend_row([("Record", C_GREY), ("Chaining", C_BACK), ("Signing", C_CIRC), ("Reuse", C_CONF)], 842, 44))
+    return frame(h, "8 · Quantum AI", "Quantum answers are budgeted, mitigated and verified",
+                 "Every run is checked before an agent acts, and every run is recorded, signed and replayable.", "\n".join(p))
 
 
 def main():
@@ -697,6 +858,9 @@ def main():
         f = OUT / "sections" / f"{name}.svg"
         f.write_text(fn(spec), encoding="utf-8")
         written.append(f)
+    f = OUT / "algolang-quantum.svg"
+    f.write_text(quantum_figure(), encoding="utf-8")
+    written.append(f)
     f = OUT / "sections" / "07-realtime.svg"
     f.write_text(realtime_figure(), encoding="utf-8")
     written.append(f)

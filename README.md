@@ -797,7 +797,7 @@ sequenceDiagram
 
 ## 8. Quantum applications
 
-<p align="center"><img src="docs/images/algolang-quantum.svg" alt="A portfolio problem becomes a QUBO, runs as a QAOA circuit with one qubit per asset, is measured 2,048 times and checked against the exact classical optimum; only a VERIFIED answer reaches the risk review and the human approver" width="100%"></p>
+<p align="center"><img src="docs/images/algolang-quantum.svg" alt="(a) A QUBO, Hamiltonian or search problem goes to an uncertain agent, a preflight QPU budget check and a QAOA, VQE or Grover circuit on a simulator or IBM, Braket or Azure; shot counts are mitigated, verified against a classical reference and scored, then emitted or sent to a person. (b) Every run record is hash-chained, signed with Ed25519 and ML-DSA-65, and can be replayed without a QPU." width="100%"></p>
 
 Quantum computers are suited to hard combinatorial choices: which assets to hold, which jobs share a shift, which route a van takes. Their answers are probabilistic and today's devices are noisy, so a quantum result should never drive a decision unchecked. AlgoLang treats a quantum computer like any other system: agents reach it only through **declared, granted, audited tools**, under **limits written in the policy**, and every optimisation result is **checked against the exact classical optimum** before an agent may act on it.
 
